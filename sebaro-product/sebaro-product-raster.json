@@ -6,9 +6,9 @@
   "chromium": "153.0.8010.12",
   "files": {
     "desktop/icon-1024.png": {
-      "sha256": "89f9868ba8263a50fe71f53b834f57be122eb7b2c262ec4cde052cb9cddd93f2",
+      "sha256": "f0b8622acaea59dc65bcc814aae1559b211229f879698b741c4b1c523040e65f",
       "sources": {
-        "render/desktop/icon-1024.svg": "429ecbf95be42d29976886cf04a05f7001ff8ca57f159d3bd7cb522442d59e7c"
+        "render/desktop/icon-1024.svg": "2b1d87f944b364ef05ba219a7e672e88979e790ca792cf5064f8ac3758821369"
       }
     }
   }

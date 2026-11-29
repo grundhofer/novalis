@@ -10,7 +10,8 @@
 //   node sebaro/checks/update-copy.mjs                     # in place: the newest release, the copy's profile and packs
 //   node sebaro/checks/update-copy.mjs --packs a,b         # the same with another choice (all: every pack, none: the core)
 //   node sebaro/checks/update-copy.mjs --release v3.0.1    # one release, not the newest
-//   node sebaro/checks/update-copy.mjs --check             # changes nothing; exit 1 when a newer release exists
+//   node sebaro/checks/update-copy.mjs --check             # changes nothing; exit 1 when a newer release exists or
+//                                                          # the copy is not the bytes of its release
 //
 // The releases are those of the private repository REPO below, read through the GitHub API (API_ENV names another
 // base URL, for tests). The token is the first of $SEBARO_FOUNDRY_TOKEN, $GH_TOKEN, $GITHUB_TOKEN and the output of
@@ -54,7 +55,8 @@
 // writes a file of that path).
 //
 // Exit codes: 0 the copy was written, or with --check it is at the newest release · 1 --check: a newer release
-// exists (both versions are printed) · 2 usage: an unknown option, profile or pack, a pack without a pack it needs,
+// exists (both versions are printed), or the copy names the newest release but its archive's sha256 is not the
+// release's (a copy from a candidate built before the release; an update without --force rewrites it) · 2 usage: an unknown option, profile or pack, a pack without a pack it needs,
 // a folder that is no profile copy · 3 refused: the copy has an edited, missing or added file (--force) · 4 the
 // release cannot be read or does not verify: no such release, a failed download, a sha256 or size that does not
 // match, a broken archive, an index or cut plan of a format this file does not read; nothing was changed · 5 refused:
@@ -67,7 +69,7 @@ import crypto from "node:crypto";
 import zlib from "node:zlib";
 import { execFileSync } from "node:child_process";
 
-const VERSION = "2.0.0"; // 2.0.0: the releases of the private sebaro-foundry through the GitHub API, with a token (exit 6 without); --from is a folder
+const VERSION = "2.1.0"; // 2.1.0: --check compares the sha256 of the copy's archive with its release; 2.0.0: the releases of the private sebaro-foundry through the GitHub API, with a token (exit 6 without); --from is a folder
 const REPO = "grundhofer/sebaro-foundry"; // the private repository whose releases hold the copies
 const RELEASES = "https://github.com/grundhofer/sebaro-foundry/releases";
 const API = "https://api.github.com";
@@ -90,7 +92,7 @@ const USAGE = "usage: node update-copy.mjs [--profile P] [--packs a,b|all|none] 
   "  --out DIR      the folder of the copy (default: the copy this file stands in)\n" +
   "  --release TAG  that release (default: the newest)\n" +
   `  --from FOLDER  a folder with the files of a release, in place of ${RELEASES}\n` +
-  "  --check        change nothing; exit 1 when a newer release exists\n" +
+  "  --check        change nothing; exit 1 when a newer release exists or the copy is not its release's\n" +
   "  --force        replace a copy with edited, missing or added files\n" +
   "the releases are private: the token is $SEBARO_FOUNDRY_TOKEN, $GH_TOKEN, $GITHUB_TOKEN or what gh auth token prints";
 
@@ -776,6 +778,16 @@ function check(dir, rec, index) {
     `${commit ? commit.slice(0, 12) : "unknown"})`;
   const order = at ? newer(at, index.tag) : null;
   if (order === 0) {
+    // the tag alone does not say it: a copy written from a candidate before its release carries the tag to come
+    const had = rec.release?.sha256;
+    const ours = index.profiles[rec.profile]?.sha256;
+    if (typeof had === "string" && typeof ours === "string" && had !== ours) {
+      console.log(`update available: ${dir} names release ${at}, the newest, but its archive had sha256 ${had}, ` +
+        `the release's is ${ours} (${describe(rec)})`);
+      console.log("    a copy written before the release: node update-copy.mjs --out <this copy>, or the copy's own " +
+        "checks/update-copy.mjs, rewrites it from the release");
+      return 1;
+    }
     console.log(`up to date: ${dir} is at release ${at}, the newest (${describe(rec)})`);
     return 0;
   }

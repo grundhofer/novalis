@@ -409,6 +409,7 @@ body.sb-page { container: sb-page sb-content / inline-size; }
 .sb-toc--overlay a {
   min-block-size: var(--sb-size-target-touch); padding-block: 0; padding-inline: calc(min(var(--sb-space-4), 16px) - var(--sb-border-width-strong)) min(var(--sb-space-4), 16px);
   font: var(--sb-type-body); letter-spacing: var(--sb-type-body-tracking); overflow-wrap: break-word;
+  transition: background-color var(--sb-motion-duration-short) var(--sb-motion-easing-standard);
 }
 .sb-toc--overlay ol ol a { padding-inline-start: calc(min(var(--sb-space-4), 16px) - var(--sb-border-width-strong) + var(--sb-space-4)); }   /* a heading 3 under its heading 2 */
 .sb-toc--overlay a:hover, .sb-toc--overlay a.is-hover { background: var(--sb-color-hover-fill); text-decoration: none; }
@@ -994,6 +995,7 @@ html:has(.sb-bottom-block:not(.sb-window > .sb-bottom-block)) {
      word, which `break-word` cannot (without the script „Stündlich“ ran 16 px past its face at 200 %). Once an option
      does not fit its column, sb-fit.js shows the control as a select (D100 (3), below) */
   min-inline-size: 0; text-align: center; overflow-wrap: anywhere;
+  transition: background-color var(--sb-motion-duration-short) var(--sb-motion-easing-standard);
 }
 .sb-segmented__face .sb-icon { display: none; flex: none; }
 .sb-segmented__option:hover .sb-segmented__face, .sb-segmented__option.is-hover .sb-segmented__face { background: var(--sb-color-hover-fill); }
@@ -1050,6 +1052,11 @@ html:has(.sb-bottom-block:not(.sb-window > .sb-bottom-block)) {
 .sb-range__track > input:focus-visible::-webkit-slider-thumb { outline: var(--sb-focus-ring); outline-offset: var(--sb-focus-offset); }
 .sb-range__track > input:focus-visible::-moz-range-thumb { outline: var(--sb-focus-ring); outline-offset: var(--sb-focus-offset); }
 .sb-range__track > input.is-focus::-webkit-slider-thumb { outline: var(--sb-focus-ring); outline-offset: var(--sb-focus-offset); }
+/* disabled: rail, fill and thumb in border, the label in text-muted; no hover */
+.sb-range__track:has(> input:disabled) > :is(.sb-range__rail, .sb-range__fill) { background: var(--sb-color-border); }
+.sb-range__track > input:disabled::-webkit-slider-thumb { cursor: not-allowed; border-width: 2px; border-color: var(--sb-color-border); }
+.sb-range__track > input:disabled::-moz-range-thumb { cursor: not-allowed; border-width: 2px; border-color: var(--sb-color-border); }
+.sb-range:has(input:disabled) .sb-range__label { color: var(--sb-color-text-muted); }
 .sb-range__ends { display: flex; justify-content: space-between; margin: 0; font: var(--sb-type-caption); letter-spacing: var(--sb-type-caption-tracking); font-variant-numeric: var(--sb-type-numeric-variant); color: var(--sb-color-text-muted); }
 
 /* chips: filter (button aria-pressed) and input (label + remove button). 48 px target, 36 px drawn frame;
@@ -1068,6 +1075,7 @@ html:has(.sb-bottom-block:not(.sb-window > .sb-bottom-block)) {
 .sb-chip::before {
   content: ""; position: absolute; inset: 6px 0; inset: 0.375rem 0; pointer-events: none; box-sizing: border-box;
   border: var(--sb-border-width-control) solid var(--sb-color-border-strong); border-radius: var(--sb-radius-control);
+  transition: border-color var(--sb-motion-duration-short) var(--sb-motion-easing-standard);
 }
 .sb-chip > .sb-icon { display: none; }
 .sb-chip:hover::before, .sb-chip.is-hover::before { border-color: var(--sb-color-text); }
@@ -1152,10 +1160,11 @@ mark[aria-current="true"], .sb-mark[aria-current="true"] { border-block-end: var
 .sb-signed--plus { color: var(--sb-color-success); }
 .sb-signed--minus { color: var(--sb-color-danger); }
 
-/* tag: an outlined word (platform, "Verfügbar", "Beta"), never a status colour; demo marker: the same frame in caption */
+/* tag: an outlined word (platform, "Verfügbar", "Beta"), never a status colour; demo marker: the same frame in caption.
+   The frame is the 1 px hairline, not the control edge: a tag is never clickable, so it must not look like a button */
 .sb-tag, .sb-demo-marker {
   display: inline-flex; align-items: center; gap: var(--sb-space-1); padding: 1px var(--sb-space-2); box-sizing: border-box;
-  border: var(--sb-border-width-control) solid var(--sb-color-border-strong); border-radius: var(--sb-radius-small);
+  border: var(--sb-border-width-hairline) solid var(--sb-color-border); border-radius: var(--sb-radius-small);
   color: var(--sb-color-text);
   max-inline-size: 100%; min-inline-size: 0; overflow-wrap: anywhere;   /* stays one piece where it fits; a word wider than its place breaks at large text, never cut (D99 (1)) */
 }
@@ -1174,6 +1183,7 @@ mark[aria-current="true"], .sb-mark[aria-current="true"] { border-block-end: var
 .sb-list-row {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sb-space-3);
   min-block-size: 56px; padding: var(--sb-space-2) var(--sb-spacing-gutter); box-sizing: border-box;
+  transition: background-color var(--sb-motion-duration-short) var(--sb-motion-easing-standard);
 }
 .sb-list-row:has(> .sb-list-row__lead) { grid-template-columns: auto minmax(0, 1fr) auto; }
 .sb-list-row:has(.sb-list-row__meta) { min-block-size: 64px; }
@@ -1230,6 +1240,7 @@ mark[aria-current="true"], .sb-mark[aria-current="true"] { border-block-end: var
   padding: var(--sb-spacing-inset-container); box-sizing: border-box;
   background: var(--sb-elevation-level-1-surface); border: var(--sb-elevation-level-1-border-width) solid var(--sb-elevation-level-1-border-color);
   border-radius: var(--sb-radius-container);
+  transition: background-color var(--sb-motion-duration-short) var(--sb-motion-easing-standard);
 }
 .sb-card__title { margin: 0; font: var(--sb-type-title); letter-spacing: var(--sb-type-title-tracking); }
 .sb-card__text { margin: 0; color: var(--sb-color-text-muted); }
@@ -1411,6 +1422,7 @@ mark[aria-current="true"], .sb-mark[aria-current="true"] { border-block-end: var
   display: inline-flex; align-items: center; gap: var(--sb-space-1); min-block-size: var(--sb-size-target-touch); padding: 0 var(--sb-space-3); margin: 0;
   border: 0; border-radius: var(--sb-radius-control); background: transparent; color: var(--sb-color-text); cursor: pointer;
   font: var(--sb-type-label); letter-spacing: var(--sb-type-label-tracking);
+  transition: background-color var(--sb-motion-duration-short) var(--sb-motion-easing-standard);
 }
 .sb-code__copy .sb-icon { color: var(--sb-color-text-muted); }
 .sb-code__copy:hover, .sb-code__copy.is-hover { background: var(--sb-color-pressed-fill); }
@@ -1597,6 +1609,28 @@ kbd, .sb-kbd {
   color: var(--sb-color-text); font: var(--sb-type-label); letter-spacing: var(--sb-type-label-tracking);
 }
 .sb-avatar--32 { inline-size: 32px; block-size: 32px; font: var(--sb-type-mobile-label-small); letter-spacing: var(--sb-type-mobile-label-small-tracking); font-weight: var(--sb-type-label-weight); }
+/* person tone (FAR-16): data-sb-person="1" to "12" is the fixed tone the app gave a person, in the order it gives them
+   out (after the last it starts again). Only a ring: 2 px around the initials, or where no avatar fits .sb-person
+   around the name (a card's grey line, a vote, .sb-pointer__name), its small ring first; the name always stands there.
+   Never a fill, never text colour; an anonymous card has no ring. Without a tone the avatar keeps its 1 px ring */
+.sb-avatar[data-sb-person] { border-width: var(--sb-x-sebaro-person-ring-width); border-color: var(--sb-person-tone, var(--sb-color-border-strong)); }
+.sb-person { display: inline-flex; align-items: center; gap: var(--sb-space-1); min-inline-size: 0; }
+.sb-person[data-sb-person]::before {
+  content: ""; flex: none; box-sizing: border-box; inline-size: var(--sb-x-sebaro-person-ring-size); block-size: var(--sb-x-sebaro-person-ring-size);
+  border: var(--sb-x-sebaro-person-ring-width) solid var(--sb-person-tone, var(--sb-color-border-strong)); border-radius: var(--sb-radius-pill);
+}
+[data-sb-person="1"] { --sb-person-tone: var(--sb-person-1); }
+[data-sb-person="2"] { --sb-person-tone: var(--sb-person-2); }
+[data-sb-person="3"] { --sb-person-tone: var(--sb-person-3); }
+[data-sb-person="4"] { --sb-person-tone: var(--sb-person-4); }
+[data-sb-person="5"] { --sb-person-tone: var(--sb-person-5); }
+[data-sb-person="6"] { --sb-person-tone: var(--sb-person-6); }
+[data-sb-person="7"] { --sb-person-tone: var(--sb-person-7); }
+[data-sb-person="8"] { --sb-person-tone: var(--sb-person-8); }
+[data-sb-person="9"] { --sb-person-tone: var(--sb-person-9); }
+[data-sb-person="10"] { --sb-person-tone: var(--sb-person-10); }
+[data-sb-person="11"] { --sb-person-tone: var(--sb-person-11); }
+[data-sb-person="12"] { --sb-person-tone: var(--sb-person-12); }
 .sb-avatars { display: flex; align-items: center; gap: var(--sb-space-1); margin: 0; padding: 0; list-style: none; }
 
 /* empty state: start-aligned; optional spot illustration; its primary action goes to the bottom bar */
@@ -1752,10 +1786,10 @@ kbd, .sb-kbd {
 }
 .sb-board__title > .sb-board__name.sb-category::before { position: absolute; inset-inline-start: 0; inset-block-start: calc(0.5lh - 5px); }
 .sb-board__title > .sb-board__name.sb-category > .sb-icon { vertical-align: middle; margin-inline-end: var(--sb-space-2); }
-.sb-board__cards { display: grid; gap: var(--sb-space-2); margin: 0; padding: 0; list-style: none; }
+.sb-board__cards { display: grid; gap: var(--sb-space-3); margin: 0; padding: 0; list-style: none; }   /* 12 px between cards: 8 px stood too close with votes (the owner, 2026-11-23) */
 /* a card list with its own scroll frame (the product's overflow) keeps the drop line inside it: 1 px at the sides,
    half the gap and the line above and below */
-.sb-board__cards--scroll { overflow-y: auto; margin-inline: calc(-1 * var(--sb-border-width-hairline)); padding: calc((var(--sb-space-2) + var(--sb-border-width-strong)) / 2 + var(--sb-border-width-hairline)) var(--sb-border-width-hairline); }
+.sb-board__cards--scroll { overflow-y: auto; margin-inline: calc(-1 * var(--sb-border-width-hairline)); padding: calc((var(--sb-space-3) + var(--sb-border-width-strong)) / 2 + var(--sb-border-width-hairline)) var(--sb-border-width-hairline); }
 .sb-board__empty { margin: 0; padding-block: var(--sb-space-2); font: var(--sb-type-caption); letter-spacing: var(--sb-type-caption-tracking); color: var(--sb-color-text-muted); }
 /* the card on a board: title in label, a grey meta line, „Mehr“ at the end of the first line */
 .sb-board .sb-card--item {
@@ -1801,8 +1835,8 @@ kbd, .sb-kbd {
   content: ""; position: absolute; inset-inline: calc(-1 * var(--sb-border-width-hairline)); block-size: 0; pointer-events: none;
   border-block-start: var(--sb-border-width-strong) solid var(--sb-color-accent);
 }
-.sb-board .sb-card--item[data-sb-state="drop-before"]::after { inset-block-start: calc(-1 * (var(--sb-space-2) + var(--sb-border-width-strong)) / 2 - var(--sb-border-width-hairline)); }
-.sb-board .sb-card--item[data-sb-state="drop-after"]::after { inset-block-end: calc(-1 * (var(--sb-space-2) + var(--sb-border-width-strong)) / 2 - var(--sb-border-width-hairline)); }
+.sb-board .sb-card--item[data-sb-state="drop-before"]::after { inset-block-start: calc(-1 * (var(--sb-space-3) + var(--sb-border-width-strong)) / 2 - var(--sb-border-width-hairline)); }
+.sb-board .sb-card--item[data-sb-state="drop-after"]::after { inset-block-end: calc(-1 * (var(--sb-space-3) + var(--sb-border-width-strong)) / 2 - var(--sb-border-width-hairline)); }
 .sb-board__column[data-sb-state="drop-into"] { outline: var(--sb-border-width-strong) solid var(--sb-color-accent); outline-offset: calc(-1 * var(--sb-border-width-strong)); }
 /* someone else is writing this card (aria-busy): the pending glyph and „Lea schreibt …“, no content, no dashed line */
 .sb-board .sb-card--item[aria-busy="true"] { grid-template-columns: minmax(0, 1fr); padding-block: var(--sb-space-3); border-color: var(--sb-color-border); }
@@ -1913,6 +1947,7 @@ kbd, .sb-kbd {
   position: relative; display: grid; grid-template-columns: 7rem var(--sb-size-icon-sm) minmax(0, 1fr); column-gap: var(--sb-space-2);   /* the date column grows with the text (D99 (1)) */
   align-items: start; min-block-size: var(--sb-size-control-md); padding: var(--sb-space-1) var(--sb-space-2); box-sizing: border-box;
   border-block-start: var(--sb-border-width-hairline) solid var(--sb-color-border);
+  transition: background-color var(--sb-motion-duration-short) var(--sb-motion-easing-standard);
 }
 /* once the title's column would be narrower than the date's (7rem; large text on a phone), the date stands on its own
    line above glyph and title, as SbTimelineEntry; 16rem + 16px = the date column twice, the sides, the
@@ -1966,6 +2001,22 @@ kbd, .sb-kbd {
   font-weight: var(--sb-type-body-strong-weight); font-variant-numeric: var(--sb-type-numeric-variant);
 }
 .sb-board .sb-card--item > .sb-vote { grid-row: auto; margin-block: calc(-1 * var(--sb-space-1)) calc(-1 * var(--sb-space-2)); }   /* after the title and the grey line, also where a narrow board puts the title under „Mehr“ */
+/* a stack takes one vote as a whole, inside its frame; its cards have none (Blueprint, parts/collaboration). On a
+   board the stack is an item of .sb-board__cards: a 1 px ink-grey frame without fill (as .sb-canvas__group), its name
+   and count, its cards in a .sb-board__cards of its own, and its one .sb-vote last, at the foot and at the start. On
+   the free canvas the group's .sb-vote sits at the foot of its frame. sb-board.js counts every .sb-vote once, so the
+   stack's vote counts once against the budget as long as its cards carry none */
+.sb-board__stack {
+  display: grid; gap: var(--sb-space-2); margin: 0; padding: var(--sb-space-2);
+  border: var(--sb-border-width-hairline) solid var(--sb-color-border-strong); border-radius: var(--sb-radius-container);
+}
+.sb-board__stack-name {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sb-space-2); margin: 0; padding-inline: var(--sb-space-1);
+  font: var(--sb-type-label); letter-spacing: var(--sb-type-label-tracking); overflow-wrap: anywhere;
+}
+.sb-board__stack > .sb-vote { margin-block: calc(-1 * var(--sb-space-1)) calc(-1 * var(--sb-space-2)); }
+.sb-canvas__group:has(> .sb-vote) { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; }
+.sb-canvas__group > .sb-vote { margin-block-end: calc(-1 * var(--sb-space-2)); }
 /* a hidden card (blind reveal): an empty card with its writer's name; „verdeckt“ is a state, so glyph and word
    (eye-off, text-muted, body weight), never grey alone */
 .sb-card--hidden .sb-card__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sb-space-1); color: var(--sb-color-text-muted); font-weight: var(--sb-type-body-weight); }
@@ -1984,9 +2035,10 @@ kbd, .sb-kbd {
   padding: var(--sb-space-8) var(--sb-space-2) var(--sb-space-2);
 }
 .sb-canvas__group-name { position: absolute; inset-block-start: var(--sb-space-1); inset-inline-start: var(--sb-space-3); margin: 0; font: var(--sb-type-label); letter-spacing: var(--sb-type-label-tracking); }
-/* pointers of the others: an ink arrow on the ground with the name in a box (1 px text line); no colour per
-   person (D40), the name tells them apart; aria-hidden (the action zone says „2 Personen sind auf der Fläche.“). They
-   glide over motion.duration.short only inside the motion guard (a named exception), else they jump */
+/* pointers of the others: an ink arrow on the ground with the name in a box (1 px text line); a person's tone
+   (FAR-16) is only the small ring before the name (.sb-pointer__name.sb-person), the name tells them apart;
+   aria-hidden (the action zone says „2 Personen sind auf der Fläche.“). They glide over motion.duration.short
+   only inside the motion guard (a named exception), else they jump */
 .sb-pointer { display: flex; align-items: flex-start; gap: var(--sb-space-0-5); pointer-events: none; z-index: 1; transition: none; }
 @media (prefers-reduced-motion: no-preference) {
   .sb-pointer:not([data-sb-motion="reduce"], [data-sb-motion="reduce"] *) {
@@ -2127,6 +2179,7 @@ a.sb-pagination__page:hover, a.sb-pagination__page.is-hover { text-decoration: u
   border-inline-start: var(--sb-border-width-strong) solid transparent;
   color: var(--sb-color-text-muted); text-decoration: none;
   font: var(--sb-type-label); letter-spacing: var(--sb-type-label-tracking);
+  transition: background-color var(--sb-motion-duration-short) var(--sb-motion-easing-standard);
 }
 .sb-side-nav__item:visited { color: var(--sb-color-text-muted); }
 .sb-side-nav__item:hover, .sb-side-nav__item.is-hover { background: var(--sb-color-hover-fill); color: var(--sb-color-text); }
@@ -2293,26 +2346,29 @@ html.sb-starting > body > .sb-start, .sb-starting > .sb-start {
   font: var(--sb-type-caption); letter-spacing: var(--sb-type-caption-tracking);
 }
 
-/* menu: overflow menu, rows of 48; a destructive row shows the danger word with its icon */
+/* menu: overflow menu, rows of 48; a destructive row shows the danger word with its icon. The rows stand 4 px inside
+   the frame and their hover and pressed grounds are rounded (8 px inside the 12 px frame); the words keep their 16 px
+   from the frame, so only the ground moves in */
 .sb-menu {
-  display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 200px; max-inline-size: 320px; margin: 0; padding: var(--sb-space-1) 0; box-sizing: border-box; list-style: none;
+  display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 200px; max-inline-size: 320px; margin: 0; padding: var(--sb-space-1) min(var(--sb-space-1), 4px); box-sizing: border-box; list-style: none;
   border: var(--sb-elevation-overlay-border-width) solid var(--sb-elevation-overlay-border-color); border-radius: var(--sb-radius-container);
   background: var(--sb-elevation-overlay-surface); color: var(--sb-color-text); box-shadow: var(--sb-elevation-overlay-shadow);
 }
 .sb-menu__item {
   display: flex; align-items: center; gap: var(--sb-space-3); inline-size: 100%;
-  min-block-size: var(--sb-size-target-touch); padding: 0 var(--sb-space-4); margin: 0; box-sizing: border-box;
-  border: 0; background: transparent; color: var(--sb-color-text); cursor: pointer; text-align: start;
+  min-block-size: var(--sb-size-target-touch); padding: 0 var(--sb-space-3); margin: 0; box-sizing: border-box;
+  border: 0; border-radius: var(--sb-radius-control); background: transparent; color: var(--sb-color-text); cursor: pointer; text-align: start;
   font: var(--sb-type-body); letter-spacing: var(--sb-type-body-tracking); overflow-wrap: anywhere;   /* large text: the words wrap, the row grows (D99 (1)) */
+  transition: background-color var(--sb-motion-duration-short) var(--sb-motion-easing-standard);
 }
 /* narrow columns at large text (D102 lane narrow): a menu is at least 12.5em wide (200 px at 100 %,
-   400 px at 200 %, never wider than its place) and its rows keep their 16 px sides, so a row's words are not squeezed
-   beside its check and its keys */
+   400 px at 200 %, never wider than its place) and its words keep their 16 px from the frame (4 px inset + 12 px), so a
+   row's words are not squeezed beside its check and its keys */
 .sb-menu { min-inline-size: min(100%, max(200px, 12.5em)); max-inline-size: max(320px, 20em); }
 /* an open menu keeps 8 px to each side of the window (2026-11-11): at 200 % on 320 px it was as wide as the window and
    stood 8 px out of it at the end (tools/tests/menu_check.mjs, headed groups) */
 .sb-menu[popover] { min-inline-size: min(100% - 16px, max(200px, 12.5em)); max-inline-size: min(100% - 16px, max(320px, 20em)); }
-.sb-menu__item { padding-inline: min(var(--sb-space-4), 16px); }
+.sb-menu__item { padding-inline: min(var(--sb-space-3), 12px); }
 .sb-menu__item .sb-icon { color: var(--sb-color-text-muted); }
 .sb-menu__item:hover, .sb-menu__item.is-hover { background: var(--sb-color-hover-fill); }
 .sb-menu__item:focus-visible { outline-offset: calc(-1 * var(--sb-focus-width)); }
@@ -2390,7 +2446,7 @@ dialog.sb-sheet > form { margin: 0; }
 [data-sb-density="window"] .sb-side-nav__item { min-block-size: var(--sb-size-control-sm); gap: var(--sb-space-2); }
 [data-sb-density="window"] .sb-side-nav__item > .sb-icon { inline-size: var(--sb-size-icon-md); block-size: var(--sb-size-icon-md); --sb-icon-stroke: var(--sb-icon-w20); }
 [data-sb-density="window"] .sb-menu__item {
-  min-block-size: var(--sb-size-control-sm); gap: min(var(--sb-space-2), 8px); padding-inline: min(var(--sb-space-3), 12px);   /* sides and gap stay at their 100 % sizes (D102 lane narrow) */
+  min-block-size: var(--sb-size-control-sm); gap: min(var(--sb-space-2), 8px); padding-inline: min(var(--sb-space-2), 8px);   /* sides and gap stay at their 100 % sizes (D102 lane narrow); the words 12 px from the frame with the 4 px inset */
   font: var(--sb-type-label); letter-spacing: var(--sb-type-label-tracking); font-weight: var(--sb-type-body-weight);
 }
 [data-sb-density="window"] .sb-menu__item > .sb-icon { inline-size: var(--sb-size-icon-md); block-size: var(--sb-size-icon-md); --sb-icon-stroke: var(--sb-icon-w20); }
@@ -2577,7 +2633,7 @@ dialog.sb-sheet > form { margin: 0; }
    role="menuitemradio" / "menuitemcheckbox" with aria-checked; the 16 px slot stays when off, so the words align */
 .sb-menu__group { display: grid; min-inline-size: 0; margin: 0; padding: 0; list-style: none; }
 .sb-menu__heading {
-  margin: 0; padding: 8px 16px 4px;
+  margin: 0; padding: 8px 12px 4px;   /* 16 px from the frame with the menu's 4 px inset, in line with the rows' words */
   font: var(--sb-type-label); font-weight: var(--sb-type-body-weight);
   letter-spacing: var(--sb-type-label-tracking); color: var(--sb-color-text-muted);
   white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual;
@@ -3041,6 +3097,7 @@ div.sb-side-nav__head { display: flex; align-items: center; gap: var(--sb-space-
   position: absolute; inset-inline-end: var(--sb-space-1); inset-block-start: 50%; translate: 0 -50%;
   display: inline-grid; place-items: center; inline-size: var(--sb-size-target-pointer); block-size: var(--sb-size-target-pointer);
   border-radius: var(--sb-radius-small); color: var(--sb-color-text-muted); cursor: pointer; visibility: hidden;
+  transition: background-color var(--sb-motion-duration-short) var(--sb-motion-easing-standard);
 }
 .sb-doc-tabs__close:hover { background: var(--sb-color-hover-fill); color: var(--sb-color-text); }
 .sb-doc-tabs__close:active { background: var(--sb-color-pressed-fill); }
@@ -3414,6 +3471,16 @@ div.sb-side-nav__head { display: flex; align-items: center; gap: var(--sb-space-
   .sb-note:target, .sb-note.is-active, .sb-claim-row:has(> .sb-claim-row__toggle[aria-expanded="true"]) { border-color: CanvasText; }
   .sb-chip[aria-pressed="true"]::before { border-color: CanvasText; }
   .sb-switch[aria-checked="true"] .sb-switch__thumb, .sb-radio > input:checked::after { background: CanvasText; }
+  /* range: the rail CanvasText, the chosen part Highlight, the thumb a CanvasText ring on Canvas; disabled GrayText */
+  .sb-range__rail { background: CanvasText; }
+  .sb-range__fill { background: Highlight; }
+  .sb-range__track > input::-webkit-slider-thumb { border-color: CanvasText; background: Canvas; }
+  .sb-range__track > input::-moz-range-thumb { border-color: CanvasText; background: Canvas; }
+  .sb-range__track > input:focus-visible::-webkit-slider-thumb { outline-color: Highlight; }
+  .sb-range__track > input:focus-visible::-moz-range-thumb { outline-color: Highlight; }
+  .sb-range__track:has(> input:disabled) > :is(.sb-range__rail, .sb-range__fill) { background: GrayText; }
+  .sb-range__track > input:disabled::-webkit-slider-thumb { border-color: GrayText; }
+  .sb-range__track > input:disabled::-moz-range-thumb { border-color: GrayText; }
   .sb-field__control { border: 1px solid CanvasText; }
   .sb-category::before { background: CanvasText; }
   :is(.sb-callout-area, .sb-dialog__body)[data-sb-more] { background-image: linear-gradient(CanvasText, CanvasText); mask-image: none; }   /* the mark in the system's text colour, no fade */
