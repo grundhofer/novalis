@@ -631,9 +631,21 @@ class Sign(SizedGlyphs):
 
 # ============================================================================= the tile with the fixed foot
 
-# D143/D144, bogen2.py t2("fuss"): one geometry source, in the visible 72-unit tile.
-FOOT_LAYOUT = {"base": (17.4, 6.5, 37.2, 51.0, 54.0, 53.5),
-               "small": (16.2, 4.5, 39.6, 49.0, 53.5, 53.0)}
+# D143/D144, bogen2.py t2("fuss"): one geometry source, in the visible 72-unit tile. Each form is (symbol box x, y,
+# edge, line top, line bottom, band top); the band is painted over the line's last 0.5 units against a raster seam.
+# 2026-11-28 (the owner: the lime foot took too much room): the band is 13.5 high instead of 18.5. The visible
+# line is 3 units from 32 px (2 px at 48 px, band 9 px) and 4.5 below 32 px (1 px at 16 px, band 3 px), both on the
+# pixel grid of those sizes. The symbol keeps its edge and moves down with the line: 0.47 of the free height above
+# the line stays above the symbol, as before.
+FOOT_LAYOUT = {"base": (17.4, 8.6, 37.2, 55.5, 59.0, 58.5),
+               "small": (16.2, 6.9, 39.6, 54.0, 59.0, 58.5)}
+
+
+def foot_max_radius() -> float:
+    """The largest tile radius (a share of the edge) a foot tile can take: the line is an unclipped rect and the band
+    path starts its arcs at 72 - r, so both stripes must end above the bottom arcs (13/72, about 0.18, since
+    2026-11-28)."""
+    return min(72 - max(form[4], form[5]) for form in FOOT_LAYOUT.values()) / 72
 
 
 def resolve_foot(config: dict, tokens: dict | None) -> dict:
@@ -674,12 +686,12 @@ def foot_tile(p: SizedGlyphs | Glyph, foot: dict, tile: str, ink: str, radius: f
     """A 72-unit rounded tile; bottom arcs cut the band exactly like the tile's mask.
 
     Explicit path geometry keeps the result inside the Android VectorDrawable SVG subset.
-    Foot tiles require radius <= 0.25, so both stripe tops precede the bottom arcs.
+    Foot tiles require radius <= foot_max_radius(), so both stripes end above the bottom arcs.
     """
     _, _, _, top, bottom, band = FOOT_LAYOUT["small" if small else "base"]
     r = radius * 72
-    if r > 18:
-        raise ValueError("foot tile radius must be <= 0.25")
+    if radius > foot_max_radius():
+        raise ValueError(f"foot tile radius must be <= {foot_max_radius() * 72:g}/72")
     band_path = (f"M0 {fmt(band)}H72V{fmt(72-r)}Q72 72 {fmt(72-r)} 72H{fmt(r)}Q0 72 0 {fmt(72-r)}Z"
                  if r else f"M0 {fmt(band)}H72V72H0Z")
     # Quadratic corners would differ from rect rx; use exact circular arcs instead.

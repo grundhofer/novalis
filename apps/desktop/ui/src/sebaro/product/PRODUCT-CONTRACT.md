@@ -8,7 +8,7 @@ desktop app moved: `check` compares the declaration by what it says, the small t
 the folder, `share` finds Playwright as the raster files do; previous v1.1, 2026-11-12, stage 6a: every profile copy
 brings the kit in `product/`, the kit writes the start of an Android app and one SVG per raster file, a renderer draws
 the raster files; v1.0, 2026-11-11, stage 2: built in the workshop, not shipped in a copy). Machine-readable twin:
-[`product.schema.json`](product.schema.json). Tools: `product_kit.py` 1.4.0 with `sign_geometry.py` (Python 3.10+,
+[`product.schema.json`](product.schema.json). Tools: `product_kit.py` 1.5.0 with `sign_geometry.py` (Python 3.10+,
 standard library) and `render.mjs` 1.3.1 (Node 20+, the product's own Playwright, or one a product without a
 Node project names: section 6). A profile copy carries all of them in `product/` (section 1); the maintainers of
 sebaro keep them in their repository, sebaro-foundry, as `tools/product_kit.py`, `tools/sign_geometry.py` and
@@ -51,8 +51,7 @@ command, `tiles` (section 9); a copy's kit does not offer it (kit 1.3.1).
   `product/sign_geometry.py`, `product/render.mjs`, `product/tiles.json`, `product/product.schema.json` and this
   text as `product/PRODUCT-CONTRACT.md`. The first three, the schema and the text are the workshop's files byte for
   byte; `tiles.json` is generated at the export. They are listed in the copy's `sebaro-export.json` like every other
-  file, so the copy's `checks/verify-export.mjs --strict` and the workshop's `--verify` cover them. A `--target`
-  export has no `product/`.
+  file, so the copy's `checks/verify-export.mjs --strict` and the workshop's `--verify` cover them.
 - **In a product's CI, without the workshop**, three commands at most: `check` above, `node
   <copy>/checks/verify-export.mjs <copy> --strict` (the copy is unchanged) and the copy's lint script.
 
@@ -273,8 +272,9 @@ the renderer for two files, the Play icon and the Play feature graphic. Its CI r
   this for three products of three tile groups; the numbers are in the system's CHECKS.md.
 - **The Play feature graphic** (kit 1.3.0, renderer 1.3.0; the look the owner accepted on 2026-11-14). The whole field
   in the tile colour of the product's group; at the bottom the line and the band of the tile's foot in the scale of
-  the Play icon (512 px for the middle `viewports.play` dp of the launcher canvas, so for sebaro band 150 px and line
-  15 px, ending with the field as they end with the icon: the two always match); above the line the sign (its 24-unit
+  the Play icon (512 px for the middle `viewports.play` dp of the launcher canvas, so for sebaro band 120 px and line
+  18 px since the thinner foot of kit 1.5.0 (2026-11-28; 150 px and 15 px before), ending with the field as they end
+  with the icon: the two always match); above the line the sign (its 24-unit
   box 172 px) and beside it, 52 px on, the declaration's `name` (never translated) in the name font of `tiles.json`
   at 600 and 92 px with letter-spacing −0.01 em, both in the tile's sign colour, one row centred across and down in the field above the line, as
   far from the sides as the sign is from the line. No other text, so the picture holds in every language. The
@@ -343,12 +343,18 @@ another Chromium is up to date as long as its sources are. With `--no-raster` th
 ## 8 Versions
 
 `schemaVersion` `"1.0"` · `product/tiles.json` `format` `"1.2"` · record `format` `"1.2"` · raster record `format`
-`"1.0"` · kit 1.4.0 · renderer 1.3.1 (1.4.0: the warning for the tile group `placeholder`; 1.3.1: a copy's kit offers `build` and `check` alone, and the heads name no path of the
+`"1.0"` · kit 1.5.0 · renderer 1.3.1 (1.5.0: the thinner foot of the tile, every output with the tile changes,
+`tile.radius` at most 13/72; 1.4.0: the warning for the tile group `placeholder`; 1.3.1: a copy's kit offers `build` and `check` alone, and the heads name no path of the
 maintainers' repository as the place of this text; 1.3.0: text in a source, the feature graphic's name; 1.2.0: `share` finds
 Playwright as the raster files do; 1.1.0: `$SEBARO_PLAYWRIGHT`, section 6). A change that makes a valid declaration fail is a major version (D16); new
 optional keys and outputs are minor. A changed output changes the kit's version, and `check` then reports the
 product's files as stale until `build` runs again.
 
+- **1.4, text of 2026-11-28 (kit 1.5.0):** the tile's foot is thinner, its band 13.5 of 72 units instead of 18.5,
+  and the symbol moves down with the line (the owner, 2026-11-28; `sign_geometry.FOOT_LAYOUT`). Every output with the
+  tile changes, the Play feature graphic with it (section 6), so every folder is stale until `build` (and `--render`)
+  runs again; `tiles.json` does not change, and its `tile.radius` may be at most 13/72 instead of 0.25, where the line
+  would stand out of the bottom corners. A declaration is valid unchanged.
 - **1.4, text of 2026-11-21:** section 5 names the CI build of the Android starter as what compiles
   `SebaroProductInfo.kt` with the theme (the test it named left with the Compose extraction). No rule, no output and
   no version changed.

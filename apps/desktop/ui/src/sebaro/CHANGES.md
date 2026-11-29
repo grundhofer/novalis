@@ -5,6 +5,374 @@ hand for someone who builds a product; the newest release stands first. Every pr
 release publishes it beside the copies, and `checks/update-copy.mjs` prints the sections between the release a copy
 had and the one it fetched. The headings are the release tags.
 
+## v3.4.0
+
+A minor release with new functions (`sbWidgetSmall(…, options)`, `sbWidgetMedium(…, options)`), fixes found by a
+device test after v3.3.0 was published, a fine polish of the look (tags, menus, hover grounds) and a thinner foot
+under the app sign; none of it is in v3.3.0. No renamed or removed token, class or signature; every product runs its
+kit once, as after every update, and takes the new icons where a store or a desktop build keeps them; the Android
+blocks name what an app takes from the starter.
+
+**Every product**
+
+- The lime foot of the app sign is thinner: its band is 13.5 of the tile's 72 units instead of 18.5 (9 px
+  instead of 12 at 48 px), the ink line above it is 2 px at 48 px and 1 px at 16 px, both on the pixel grid; the
+  symbol keeps its size and moves down with the line. Every output of the kit with the tile changes: `sign/tile.svg`
+  and `tile-small.svg`, `web/icon.svg` and the favicons, Android's launcher layers (`ic_launcher_*`) and in-app tiles
+  (`sb_sign_<id>`, `sb_sign_<id>_small`), the raster files and the Play feature graphic (band 120 px and line 18 px
+  instead of 150 and 15 px; the row of sign and name moves down and has 27 px less room for the name).
+  `product/tiles.json` stays the same. The kit is 1.5.0; it refuses a tile radius above 13/72 (about 0.18) now,
+  where the line would stand out of the bottom corners (sebaro's radius is 1/6).
+- Tags and the marker „Beispieldaten“ stand in the 1 px hairline (`border`) instead of the control edge
+  (`border-strong`): a tag is never clickable, so it no longer looks like a button. Web `sb-tag`, `sb-demo-marker`;
+  Android `SbTag`, `SbDemoMarker`.
+- Menus: the rows stand 4 px inside the frame and their hover and pressed grounds are rounded, 8 px inside the 12 px
+  frame; in Compose the focus ring of a row is rounded with them. Words, icons and group heads keep their 16 px from
+  the frame (12 px in the 32 px rows of a window); a separator stops 4 px short of the frame. Web `sb-menu` (React
+  `Menu.tsx` with it), Android `SbMenu`. `sbFocusRingInset(interactionSource, cornerRadius = 0.dp)` takes an optional
+  radius; without it the ring stays square.
+
+**Every web product, web app and desktop app**
+
+- Every hover and pressed ground fades in over 120 ms (`motion.duration.short`, Blueprint BEW-03), as actions, icon
+  buttons and window rows already did: segments, chips (their frame), list rows, cards with a link, the side
+  navigation, menu rows, sortable table heads, the copy key of a code block, calendar days, timeline items, the play
+  key of a video, the overlaid table of contents and the close cross of a document tab. Reduced motion, from the
+  system or the app, collapses it to 1 ms through the tokens. Compose keeps its immediate press grounds.
+
+**Every Android app with the widget pack** (found by a device test, Pixel 5, Android 14, 2026-11-28, like the two blocks below)
+
+- `sbWidgetSmall` and `sbWidgetMedium` shrink a number that does not fit its cell even without its unit, down to
+  14 dp (the caption size, the smallest text of a widget, MOB-11). Before, the number stayed at 32 dp and the
+  launcher cut it: „−860,47“ showed as „−860,4“ in a 2 × 1 cell about 130 dp wide. The fit counts a figure, the minus,
+  a separator or a currency sign as 0.61 em and any other character as 1.01 em, never less than drawn (dark styles
+  included), so the unit may go a little earlier than before.
+- After the update: nothing has to change. An app that shortened its number only to fit (whole units) may show it in
+  full again. A number wider than its widget at 14 dp is still cut: in the smallest 2 × 1 cell (110 dp) that is more
+  than 11 characters, so an app with longer numbers shortens them itself (whole units, „1,2“ with „Mio. €“ as the
+  unit). Its widget test should draw the longest number the app shows, at 2 × 1.
+- New: `sbWidgetSmall(…, options)` and `sbWidgetMedium(…, options)` take `AppWidgetManager.getAppWidgetOptions(id)`
+  whole and make one view per size. From Android 12 the launcher lists its cell's sizes (`OPTION_APPWIDGET_SIZES`)
+  and draws the view made for the one it shows (`RemoteViews(Map<SizeF, RemoteViews>)`); before, the view upright is
+  made for `MIN_WIDTH` × `MAX_HEIGHT` and the one sideways for `MAX_WIDTH` × `MIN_HEIGHT`. Found by a device test
+  (Pixel 5, Android 14, 2026-11-28): `SbWidget.kt` said to pass `OPTION_APPWIDGET_MIN_WIDTH` and
+  `OPTION_APPWIDGET_MIN_HEIGHT`, but the lower height is the one sideways, so a 4 × 2 widget dropped its rows also
+  upright, where the cell (about 276 × 218 dp) has room for them. Large text still drops the rows in every size.
+- After the update: in the provider, pass `options = manager.getAppWidgetOptions(id)` instead of `widthDp` and
+  `heightDp`, and redraw in `onAppWidgetOptionsChanged`. The variant with `widthDp` and `heightDp` stays for one
+  known size (a preview, a test). A widget test draws the views upright and sideways.
+
+**Every Android app with the starter's automatic backup (`:core:backup`)**
+
+- The periodic run waits one interval before its first run (`periodicRequest`, `setInitialDelay`). Turning the
+  backup on starts the run on demand at once, and the periodic work without a delay ran beside it in the same second:
+  the folder got `backup-….bin` and `backup-… (1).bin`, and the keeping of the newest seven never counted the second.
+- `BackupRunner` asks the folder only for a name it does not hold yet (`BackupNames.free`: the next free second), so
+  two runs in one second no longer make the provider write „… (1)“. The three unique works (periodic, after a
+  change, on demand) may still start together; the runner's lock runs them one after another.
+- After the update, in an app that took `:core:backup` from v3.2.0: take `WorkAutoBackup.kt`, `BackupRunner.kt` and
+  `BackupNames.kt` from the starter, and its tests `PeriodicRequestTest` and
+  `twoRunsInOneSecondWriteTwoNamesTheKeepingCounts` (in `BackupRunnerTest`, whose `FakeFolder` now adds „ (1)“ to a
+  name it holds, as providers do). A „backup-… (1).bin“ already in a person's folder stays: the keeping deletes only
+  exact names.
+
+**Every Android app with fields in a scrolling screen**
+
+- Nothing new in the copy: the device test found the fault of v3.2.0's note on `sbFormScroll` again in two apps that
+  had not applied it yet, in their forms and also on screens the starter does not have (an export screen, a frame
+  shared by several forms). Look at every screen with a text or password field again: `.verticalScroll(…)` before `.padding(padding)` hides a
+  focused field low in the screen behind the action bar and the keyboard.
+- New in the starter: `assertFocusedFieldAboveAction(action) { pane }` in `:core:testing` (`FormFocus.kt`), used by
+  `FormFocusTest` (the entry form) and `RestoreFocusTest` (restore). A short window stands in for the keyboard; the
+  last field gets the focus and must end above the primary action. After the update: one such test per screen with
+  fields.
+
+**What to do**
+
+- Run the kit once: `python3 <copy>/product/product_kit.py build sebaro.product.json --copy <copy> --out <folder>
+  --render` (without `--render` where the product keeps no raster file), then `check`, and commit the folder. Until
+  then `check` names the folder stale.
+- An Android app uploads the new `android/play-store-512.png` and `android/play-feature-1024x500.png` to Google Play
+  with its next release.
+- A desktop app writes its icons anew: `cargo tauri icon <folder>/desktop/icon-1024.png -o
+  apps/desktop/src-tauri/icons`, and commits the five files `tauri.conf.json` names.
+- A website or web app with share images renders them anew (`node <copy>/product/render.mjs share …`); the tile in
+  them has the new foot.
+- Look once, in light and dark, at a screen with tags and an open menu. A screenshot test of a menu, a tag or a
+  tile gets new pixels.
+
+## v3.3.0
+
+**Every Android app**
+
+- **New failure of a release:** `sebaroReleasePruefung` checks that the app shows the legal part of „Über“ (Blueprint
+  TEC-09). Some source of the app reads the licence list `licenses/index.tsv`, and one package (the one of „Über“) uses
+  strings whose German text is a title with „Datenschutz“, „Impressum“ and „Lizenzen“. A build with
+  `-Psebaro.release=true` fails and names what is missing; every other release build, so also `ci`, only warns. An app
+  without the licence view or without the two texts adds them before its next release (the starter's
+  `feature/settings/…/about` and `…/licenses`). An app that keeps its own licence list by decision names its file in
+  `gradle.properties`, `sebaro.eigeneLizenzliste=<path from the root folder>`; the file must exist and the titles still
+  hold. The check reads the sources: it does not see whether a person can reach „Über“.
+- Fixed: `ktlintCheck` stopped now and then with a `NoSuchFileException` below `build/`. For its patterns ktlint walked
+  the whole module folder, `build/` too, while other tasks deleted files there; it now gets the module's files one by
+  one. Findings and baselines stay as they were; an app does nothing.
+- The licence view of the starter gives a licence the POM does not name a title: „Eigene Lizenz“ where the app ships
+  its text (SQLCipher), else „Lizenz nicht angegeben“ as before; its text had an empty title. `index.tsv` still has an
+  empty field there. An app with such a library takes `LicenseGroup.name()` of `LicensesScreen.kt` and the string
+  `licenses_own` (both languages).
+- The licence list gives Protocol Buffers inside DataStore („Preferences External Protobuf“) its licence text with the
+  copyright line of Google instead of the standard BSD text, which names „the authors of the software listed“. The
+  text is the one in the artifact, the line the one in the sources of `protobuf-javalite`, whose classes it repackages.
+  An app does nothing; its own `licenses/androidx.datastore.datastore-preferences-external-protobuf.txt` still wins.
+  Every other library under MIT, BSD or ISC still gets the standard text, and the build names it.
+
+**Every website made from the starter `website-astro`**
+
+- `src/layouts/Base.astro` gives every stylesheet's address a hash of its content (`/css/site.css?v=…`, the
+  function `v()`). Hosts let browsers keep CSS for hours (Cloudflare Pages: 4 hours); without the hash a visitor
+  got a new page with the old stylesheet, and a page with new classes showed broken. `scripts/check-build.mjs`
+  measures the file without its `?v=` and fails on a stylesheet without one.
+- After the update: the copy does not carry the starter, so a site made from an earlier starter takes these lines by
+  hand: `v()` from the starter's `Base.astro` with the `href` of each `<link rel="stylesheet">` wrapped in it, and
+  the stylesheet branch of the starter's `scripts/check-build.mjs`.
+
+**Every browser extension made from the starter `browser-extension`**
+
+- The starter's tests run axe in legacy mode (`new AxeBuilder({ page })….setLegacyMode(true)` in
+  `tests/sebaro-checks.ts` and `tests/rules.spec.ts`). Axe's default opens one more blank page to join its results;
+  in the persistent profile with the extension that page hung now and then on a busy CI runner, and every test after
+  it timed out. An extension made from an earlier starter adds `.setLegacyMode(true)` in the same two places.
+
+## v3.2.0
+
+A minor release: new parts (`SbSlider`, `Range.tsx`, the filter „Verbessert“, the backup of the Android starter),
+no renamed or removed token, class or signature. One thing can stop a build all the same: an exhaustive `when` over
+`SbPhotoFilter` needs a branch for `Enhanced` (under *Every Android app with the camera pack*).
+
+**Every Android app with the camera pack** (D167)
+
+- The filter choice has a fourth filter, „Verbessert“ / „Enhanced“ (`SbPhotoFilter.Enhanced`, word
+  `sbMessages().filterEnhanced`), shown only where the app passes it: `SbFilterChoice(…, filters =
+  SbPhotoFilter.WithEnhanced)` (Original, Verbessert, Graustufen, Schwarzweiß). The default of `filters` is now
+  `SbPhotoFilter.Basic`, the three filters as before, so an app that passes none sees no change. The computation stays
+  the app's: white paper, shadows and fall-off evened out, the colours of stamps and highlighter kept.
+- `SbPhotoFilter.entries` holds four values now: an app that passes `entries` gets the fourth chip, and an exhaustive
+  `when` over `SbPhotoFilter` needs a branch for `Enhanced` (the compiler names it). Pass `SbPhotoFilter.Basic` to
+  keep three.
+
+**Every product with a slider** (D167)
+
+- Android: `SbSlider(label, value, onValueChange, valueText, valueRange = …, step = …)`, Blueprint parts/range.
+  Label and value as text above Material's slider, a 4 dp rail with square ends, 48 dp high, the focus ring on the
+  thumb; one TalkBack node with the name and `valueText` as its state, a swipe or an arrow key moves one step. Use it
+  instead of a bare `Slider` with `SbControlColors.slider()`, which stays for two thumbs (`RangeSlider`).
+- React (profiles `webapp`, `desktop`): `Range.tsx`, the same for `sb-range`.
+- Web: `sb-range` has a disabled state (rail, fill and thumb in `border`) and forced colours (rail `CanvasText`,
+  chosen part `Highlight`). With the pack `controls`, `data-sb-value="{}&nbsp;Gläser"` on a handle keeps its
+  `aria-valuetext` and, with one handle, the `.sb-range__value` in step.
+
+**Every product**
+
+- `checks/update-copy.mjs` is 2.1.0: `--check` also exits 1 when the copy names the newest release but its archive's
+  sha256 is not the release's, which happens to a copy written from a candidate before the release. An update
+  without `--force` then rewrites it from the release.
+
+**Every Android app that stores the person's content**
+
+- New in the Android starter: the automatic backup (Blueprint TEC-15, parts/backup). The module `:core:backup`
+  writes the app's backup file, encrypted, into a folder the person chose with the system's folder choice (no
+  storage permission, no INTERNET): daily or weekly with WorkManager, a few minutes after a change, and on „Jetzt
+  sichern“. The key comes once from the person's backup password (PBKDF2-HMAC-SHA256, 600,000 iterations, a salt
+  per series) and is kept sealed by the Android Keystore in `noBackupFilesDir`, never the password; a file opens on
+  a new phone with the password alone. Neutral names, the newest seven files kept, a calm hint when the folder is
+  lost, the key is gone or no run succeeded for twice the interval. The app implements `BackupSource` (its own
+  format sealed with the `BackupKey`, or `BackupEnvelope`), calls `BackupTrigger.dataChanged()` after writes and
+  offers „Aus Sicherung wiederherstellen“ beside the primary action of its empty core view. Settings: the row
+  „Automatische Sicherung“ and its screen. How to add it to an existing app: `templates/android-compose/BACKUP.md`.
+- With it WorkManager joins the starter's base: `release-permissions.txt` lists its four permissions
+  (`WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`), the application gives
+  WorkManager Hilt's worker factory, the manifest removes WorkManager's own start.
+- Only an app with the person's content keeps it (Blueprint TEC-15, decided): what the person creates or records
+  over time and could not recreate in a few minutes after a loss. A tool that keeps only settings or presets (a dice
+  set, a mix, an interval plan) removes `:core:backup`, WorkManager, Hilt's worker factory, the four permissions,
+  the settings row and the restore action: `templates/android-compose/BACKUP.md`, section *Leaving it out*. Its
+  `release-permissions.txt` then lists no permission, and `sh gradle/verification-metadata.sh` has to run.
+
+**Every Android app with fields in a scrolling screen**
+
+- New in the copy: `Modifier.sbFormScroll(padding, state)` beside `SbScreen`. It scrolls a screen's content with
+  SbScreen's padding, but lets the scroll area end above the bottom block, which stands over the open keyboard. With
+  the padding inside the scroll (`.verticalScroll(state).padding(padding)`, as the starter had it) the area reached
+  under the block and the keyboard, and a field low in a form stayed hidden behind them while one typed (found on a
+  Pixel 5). The starter's form, backup and restore screens use it.
+- After the update: in every screen with a text or password field, replace `.verticalScroll(rememberScrollState())`
+  followed by `.padding(padding)` with `.sbFormScroll(padding, rememberScrollState())`. Screens without fields may
+  stay as they are. An app that built its own helper for this drops it.
+
+## v3.1.5
+
+**Every product with feedback**
+
+- Every error page offers „Rückmeldung geben“ with the error filled in (Blueprint NAV-12): a link or button with
+  `data-sb-feedback-open` and `data-sb-feedback-text="<sentence>"`. The starters do it in their error views (web app
+  and desktop) and on the website's not-found page. Where the shell failed and its panel is missing, a web link leads
+  to the service's form; the desktop starter keeps its panel in the root fallback.
+
+**A new browser extension**
+
+- New starter `browser-extension` (Chrome and Firefox, Manifest V3; Blueprint `design/platforms/extension.md`, rules
+  ERW-01 to ERW-03): `sebaro-template-browser-extension.tar.gz`. It carries the web app copy (profile `webapp`, packs
+  `window`, `menu`, `feedback`) in `src/sebaro/`, and its error view offers „Rückmeldung geben“ as above.
+- `tools/template.py prepare <kind> --out DIR` writes a starter with its copy from this repository, without a release.
+
+## v3.1.4
+
+**Every product with feedback on the web**
+
+- `sb-feedback.js` works under a strict Content-Security-Policy (`style-src 'self'`): it builds its picture in a
+  document of its own, sets styles only through the CSSOM and leaves the page's CSP meta out of the picture, which
+  had blocked its styles there. The page's CSP needs `img-src 'self' data:` (the picture) and the service in
+  `connect-src`. It also finds the picture template where a framework renders a `<template>`'s markup as its
+  children (React).
+- The panel (from 40em) lies on the layer `--sb-layer-overlay`, above the bottom action zone and menus: before, a
+  bottom action zone covered the panel's lower part and took the clicks on „Senden“.
+- The web app starter has „Rückmeldung geben“ in its „Mehr“ menu, and what a person wrote carries `data-sb-private`.
+- The desktop starter has „Rückmeldung geben …“ as the first block of its menu „Hilfe“ (pack `feedback`). Its CSP
+  allows the picture (`img-src data:`) and the service in `connect-src`. On macOS the window is WebKit, which may refuse
+  to read the drawn picture: then there is no picture, and „Bild hinzufügen“ stays.
+- The website starter has „Rückmeldung geben“ in its footer (`src/components/Feedback.astro`, pack `feedback`): with
+  the script the panel opens; without it the link leads to the service's own form. `CSP` in `src/site.ts` allows the
+  picture and the service, and `scripts/check-build.mjs` knows `sb-feedback.js`.
+
+**A web app or a desktop app in React that takes feedback**
+
+- New in the pack `feedback`: `react/Feedback.tsx`, the markup of the panel or sheet and of the picture editor with
+  the app's words (`FeedbackWords`), and `openFeedback(id, opener)` for the menu item „Rückmeldung geben“. The
+  behaviour stays `sb-feedback.js`: load it once at the end of the body.
+
+**An Android app that takes feedback**
+
+- The Android starter has „Rückmeldung geben“ in its settings, before „Über“ (it has no „Mehr“ menu). It has no
+  INTERNET, so the row opens the service's form in the browser, with what goes along and without a picture.
+- New pack `feedback` (Blueprint parts/feedback, NAV-12, EIN-07, TEC-14): `SbFeedback`, a sheet in two steps (the
+  kind with its icon in its circle, optional; then the text, required). Take the picture with
+  `rememberSbFeedbackCapture()` (or `sbCaptureWindow(view)`) before the sheet opens; every `Modifier.sbPrivate()` is
+  black in it, and a FLAG_SECURE window gives none. A picture goes along only after a look in the editor, as a new
+  PNG. `SbFeedback` hands the report to `onSend`: an app with INTERNET sends it with `SbFeedbackClient(endpoint,
+  product).send(report)`; an app without INTERNET opens the service's form in the browser instead
+  (`sbOpenFeedbackForm(context, sbFeedbackFormUri(endpoint, product, rememberSbFeedbackContext(view, version)))`),
+  without a picture and without the sheet. `SbShakeToFeedback(enabled, onShake)` only behind the person's own switch,
+  off by default.
+- Mark everything private with `Modifier.sbPrivate()` before you offer a picture: names, what a person wrote,
+  anything from TEC-12. An app with sensitive data passes no picture.
+- `checks/lint-android.sh` (A5) allows the subtle fills of the kind circles in `SbFeedback.kt` only (FAR-02).
+
+## v3.1.3
+
+**A web app, a desktop app or a website that takes feedback**
+
+- New pack `feedback` (Blueprint parts/feedback, NAV-12, EIN-07): `dialog.sb-feedback` with `sb-feedback.js`. From
+  640 px a panel at the bottom end, below a sheet in two steps; the kinds „Fehler“, „Wunsch“, „Frage“ with the new
+  icons `bug` and `lightbulb` (and `help`) in their circles; only the text is required. The script takes a picture of
+  the view as it was when the form opened; every element with `data-sb-private` is black in it. A picture goes along
+  only after the person has looked at it in the editor (`dialog.sb-feedback-editor`), always as a new PNG without
+  metadata. Sending goes to the feedback service: `data-sb-feedback-product`, `data-sb-feedback-endpoint`, optional
+  `data-sb-feedback-version` and `-commit`; `data-sb-feedback-pictures="off"` for a product with sensitive data. The
+  markup to copy is the specimen „Rückmeldung“ on the components page.
+- Mark everything private before you offer feedback: names, contents a person wrote, anything from TEC-12. The
+  picture shows only what the view shows, and what is not marked is public once it is sent.
+- The entry „Rückmeldung geben“ (`[data-sb-feedback-open="<id>"]`) stands in the „Mehr“ menu of every view, in the
+  second last block before „Hilfe“; on a website in the footer. The service accepts a product only once it knows the
+  product's origin and repository.
+- The kind circles are FAR-02's second exception: `checks/lint-web.sh` (L2) and `checks/sb-colour-count.js` allow the
+  subtle fills behind `.sb-feedback__kind-icon`, never behind text.
+
+**An Android app**
+
+- `gradle/verification-metadata.sh` no longer sets longer waits between tries or two workers. The v3.1.2 notes said
+  it waits longer after an HTTP 429; on a real 429 it failed after under two minutes all the same, so the waits did
+  not take effect. What helped stays: a failed run is completed from the dependency cache, and the head comment says
+  what to check then. An app that took the script of v3.1.2 takes this one; the checksums do not change.
+- Blueprint TEC-14: as few permissions as possible, INTERNET only where the app's purpose gains from it. Such an app
+  names INTERNET in `release-permissions.txt` (the checks of `ci.yml` and `release.yml` are unchanged) and states
+  in its facts where it connects to. The starter's plan says so instead of „The network is the owner's decision“.
+- The starter's Gradle wrapper names the SHA-256 of its distribution (`distributionSha256Sum` in
+  `gradle/wrapper/gradle-wrapper.properties`, the value of services.gradle.org for gradle-9.9.2-bin.zip): the wrapper
+  refuses a downloaded distribution with another checksum. An app on Gradle 9.9.2 adds the same line; on another
+  version it takes the value from `https://services.gradle.org/distributions/gradle-<version>-bin.zip.sha256`.
+
+## v3.1.2
+
+**Every product**
+
+- The dark theme has a lighter ground (feedback that it read too dark). Cool: `bg` `#13161C` → `#1B1E24`, `surface`
+  `#1B1E24` → `#1E2126`, `surface-sunken` `#090C11` → `#101419`, `border` `#32353C` → `#3B3E45`, `border-strong`
+  `#707379` → `#76797F` (it keeps its 3.81:1 to `bg`). Warm: `bg` `#1B140F` → `#241C16`, `surface` → `#261F19`,
+  `surface-sunken` → `#18130E`, `border` → `#443C36`, `border-strong` → `#80776F`. `surface-raised`, `hover-fill`,
+  `pressed-fill` and every foreground colour stay. A product that names the dark ground anywhere besides the tokens
+  (a `theme-color` meta tag, a manifest's `background_color`, a splash screen, a window colour before the first
+  paint) takes the new value.
+- The placeholder tile Graphit is `#594B46` instead of `#514946`, so it stays visible on the lighter ground. Only a
+  product that still shows the starter's tile is affected; its product files are written anew.
+
+**A product with a board**
+
+- The cards of a board column stand 12 px apart instead of 8 px (`.sb-board__cards` on the web, `SbBoard` in
+  Compose): 8 px stood too close for cards with votes. The drop line and the padding of `.sb-board__cards--scroll`
+  follow the new gap. A product that set its own gap on `.sb-board__cards` removes it: with a gap of its own the drop
+  line no longer sits in the middle between two cards.
+- New: a stack takes one vote as a whole (Blueprint, parts/collaboration). On a board it is
+  `li.sb-board__stack` in `.sb-board__cards`: a frame without fill with `.sb-board__stack-name` (name and
+  `.sb-board__count`), its cards in a `ul.sb-board__cards` of its own, and its one `.sb-vote` as the last child. On
+  the free canvas the `.sb-vote` is the last child of `.sb-canvas__group`. The cards of a stack carry no `.sb-vote`;
+  `sb-board.js` then counts the stack's vote once against the budget. A product that drew its own stack frame (with
+  its vote under the cards) takes these classes.
+
+**A product in which several people work together**
+
+- New: person tones (Blueprint FAR-16). Twelve tones, one value for light, dark, cool and warm, each at least 3:1 on
+  every ground: `--sb-person-1` to `-12` (Tailwind `person-1`…, Compose `SebaroTheme.persons`, `tokens.json`
+  `persons[]`). The app gives each person one fixed tone, in this order, and starts again after the last.
+- The avatar takes it as a 2 px ring: `.sb-avatar[data-sb-person="3"]`, `SbAvatar(tone = 3)`. Where no avatar fits,
+  `.sb-person[data-sb-person="3"]` around the name puts a small ring before it (a card's grey line, a vote, a
+  `.sb-pointer__name`), in Compose `SbPerson(name, tone = 3)`. Without a tone nothing changes: the avatar keeps its
+  1 px ring, and an anonymous card has none.
+- A person tone is never a fill, a text colour or the only cue; the name always stands there. Under normal vision the
+  tones are told apart from each other and from cobalt, lime and the status colours; with a colour vision deficiency
+  some pairs look alike (the first six do not), and some tones come near a category.
+- `sb-colour-count.js` knows the tones: a line in an `.sb-avatar` or `.sb-person` with `data-sb-person` has a role, the
+  same colour as a fill or as text still counts as a colour without a role.
+- A product with a person palette of its own stores the number (1 to 12) instead of a colour, maps its old values to a
+  number and drops its palette and its inline ring styles.
+
+**An Android app**
+
+- `release.yml` no longer fetches every dependency from Maven Central on each run (repeated releases ran into its
+  rate limit, HTTP 429). It starts from a clone of the runner's dependency cache (`caches/modules-2` of
+  `~/.gradle`, which `ci.yml` fills), but only when the app has `gradle/verification-metadata.xml`, and builds with
+  `--dependency-verification=strict`: Gradle checks every jar, aar, pom and module file against its SHA-256 there,
+  so a file that a `ci.yml` run (same user, foreign code such as Dependabot pull requests) slipped into the cache
+  fails the release. The rest of `~/.gradle` (transforms, compiled scripts, init scripts, Gradle distributions)
+  stays out as before. The reasons stand in the head comment of the starter's `release.yml`.
+- New in the starter: `gradle/verification-metadata.xml` and `gradle/verification-metadata.sh`, which writes it anew
+  with the tasks of `ci.yml` and `release.yml`. An app takes the changed `release.yml` and the script, runs
+  `sh gradle/verification-metadata.sh` on its own machine (never on the runner), reads the diff and commits both.
+  From then on `ci.yml` refuses a dependency without its checksum: after a Dependabot pull request or a copy update
+  (which can raise the plugin versions of `sebaro/build-logic`), run the script on that branch and push the file;
+  Dependabot does not write it. When Maven Central answers with HTTP 429 (too many requests), the script waits
+  longer between tries and, if a run still fails, completes the file from the dependency cache; its head comment
+  says what to check then.
+- The copy asks for Compose BOM 2026.11.01 or newer (material3 1.5, `compileSdk` 37.1); with an older BOM it no longer
+  compiles. The app's versions are those of the v3.1.1 notes; take them before the copy.
+- Four deprecated Compose interfaces are gone from the parts: the sheets use `rememberBottomSheetState`, the text
+  fields the state-based `BasicTextField` and `BasicSecureTextField`, the checkbox colours the constructor with
+  `disabledCheckmarkColor`. No public signature changed: `SbTextField`, `SbPasswordField` and `SbSearchField` keep
+  `value` and `onValueChange`; an edit is reported at once, as before, and a caller that filters or refuses it still
+  decides. A field without an IME action of its own runs `onDone` for any action the keyboard sends.
+  A password field hides every character at once, as before, and is now marked as a password for autofill.
+- An app's own `rememberModalBottomSheetState(skipPartiallyExpanded = true)` still works and warns; its successor is
+  `rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))`.
+
 ## v3.1.1
 
 **Every product**
