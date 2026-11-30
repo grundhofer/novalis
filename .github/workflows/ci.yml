@@ -207,7 +207,7 @@ jobs:
       # from source costs ~3 min per run and a second toolchain. The versions
       # are pinned so a tool regression cannot turn CI red on its own schedule.
       - name: Install cargo-audit and cargo-deny
-        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-audit@0.22.2,cargo-deny@0.20.2
 
