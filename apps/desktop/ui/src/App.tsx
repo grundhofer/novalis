@@ -198,6 +198,8 @@ export default function App() {
           // pane looks up, and it must not look up a path that is not there.
           useEditorSave.getState().rename(rename.from, rename.to);
           useTabs.getState().rename(rename.from, rename.to);
+        } else if (useTabs.getState().tabs.includes(rename.from) && viewKind(rename.from)) {
+          useTabs.getState().rename(rename.from, rename.to);
         }
       }
       // A file from outside the vault going (ADR-0047) is no change to the

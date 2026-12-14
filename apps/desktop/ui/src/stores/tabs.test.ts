@@ -237,6 +237,30 @@ describe("useTabs and the tree's chosen row", () => {
     await useTabs.getState().close("b.md");
     expect(useVault.getState()).toMatchObject({ selected: "a.md", focused: "a.md" });
   });
+
+  it("keeps historyIndex valid when closing a tab appearing multiple times or ahead of index", async () => {
+    useEditorSave.setState({
+      open: vi.fn().mockResolvedValue(undefined),
+      close: vi.fn().mockResolvedValue(undefined),
+    });
+    useTabs.setState({
+      tabs: ["a.md", "b.md", "c.md"],
+      active: "a.md",
+      history: ["a.md", "b.md", "a.md", "c.md", "a.md"],
+      historyIndex: 4,
+    });
+    await useTabs.getState().close("a.md");
+    expect(useTabs.getState().history).toEqual(["b.md", "c.md"]);
+    expect(useTabs.getState().historyIndex).toBe(1);
+    await useTabs.getState().back();
+    expect(useTabs.getState().active).toBe("b.md");
+    expect(useTabs.getState().historyIndex).toBe(0);
+
+    // Closing a tab that only appears after historyIndex leaves historyIndex at 0.
+    await useTabs.getState().close("c.md");
+    expect(useTabs.getState().history).toEqual(["b.md"]);
+    expect(useTabs.getState().historyIndex).toBe(0);
+  });
 });
 
 describe("useTabs and a file from outside the vault", () => {

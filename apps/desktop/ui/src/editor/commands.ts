@@ -348,10 +348,19 @@ const sortLines: StateCommand = ({ state, dispatch }) => {
  * each part is trimmed, empty ones go, and one space separates the rest.
  */
 const joinLines: StateCommand = ({ state, dispatch }) => {
-  const changes = [];
+  const ranges: Array<[number, number]> = [];
   for (const [first, span] of lineSpans(state)) {
     const last = span === first ? first + 1 : span;
     if (last > state.doc.lines) continue;
+    const prev = ranges[ranges.length - 1];
+    if (prev && first <= prev[1]) {
+      prev[1] = Math.max(prev[1], last);
+    } else {
+      ranges.push([first, last]);
+    }
+  }
+  const changes = [];
+  for (const [first, last] of ranges) {
     const texts: string[] = [];
     for (let n = first; n <= last; n += 1) texts.push(state.doc.line(n).text);
     const indent = /^\s*/.exec(texts[0] ?? "")?.[0] ?? "";

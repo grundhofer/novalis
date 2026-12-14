@@ -410,13 +410,21 @@ impl Cache {
         Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
     }
 
-    /// The notes carrying `tag` (case-insensitive), sorted by path.
+    /// The notes carrying `tag` (case-insensitive, Unicode-aware), sorted by path.
     pub fn notes_with_tag(&self, tag: &str) -> CoreResult<Vec<String>> {
+        let want = fold(tag);
         let mut stmt = self
             .conn
-            .prepare("SELECT DISTINCT path FROM tags WHERE LOWER(tag) = ?1 ORDER BY path")?;
-        let rows = stmt.query_map([tag.to_lowercase()], |r| r.get::<_, String>(0))?;
-        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+            .prepare("SELECT path, tag FROM tags ORDER BY path")?;
+        let mut out = Vec::new();
+        let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+        for row in rows {
+            let (path, t) = row?;
+            if fold(&t) == want && out.last().map(String::as_str) != Some(path.as_str()) {
+                out.push(path);
+            }
+        }
+        Ok(out)
     }
 
     // ----- the scan ---------------------------------------------------
@@ -924,5 +932,18 @@ mod tests {
         assert!(c.backlinks("projects/Atlas Overview.md").unwrap().len() > 1);
         // The fixture is read-only for us: a second scan reads nothing.
         assert_eq!(c.incremental_scan().unwrap().read, 0);
+    }
+
+    #[test]
+    fn notes_with_tag_matches_unicode_case_insensitively() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("vault");
+        write(&root, "a.md", "---\ntags: [Überblick, Élan]\n---\nBody\n");
+        write(&root, "b.md", "---\ntags: [überblick]\n---\nBody\n");
+        let mut c = open(tmp.path(), &root);
+        c.incremental_scan().unwrap();
+        assert_eq!(c.notes_with_tag("Überblick").unwrap(), vec!["a.md", "b.md"]);
+        assert_eq!(c.notes_with_tag("überblick").unwrap(), vec!["a.md", "b.md"]);
+        assert_eq!(c.notes_with_tag("élan").unwrap(), vec!["a.md"]);
     }
 }

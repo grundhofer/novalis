@@ -17,12 +17,12 @@ use serde_json::Value;
 
 use crate::error::{CoreError, CoreResult};
 use crate::util::{is_iso_day, now_rfc3339_ms, parse_rfc3339_ms};
-use crate::vault::cloud::conflict_copy_candidate;
+use crate::vault::cloud::{conflict_copy_candidate, MaterializeOff};
 use crate::vault::fs::{
     create_atomic, list_dir, read_bytes, rename_excl, stat, trash, write_atomic, EntryKind,
     Precondition,
 };
-use crate::vault::path::{fold, is_hidden, join_rel, nfc, normalize_rel};
+use crate::vault::path::{fold, is_hidden, join_rel, nfc, normalize_rel, vault_rel};
 
 /// The folder under the vault root that holds the boards of the tree's top
 /// level; a board moved into another folder lives there (ADR-0058).
@@ -343,7 +343,7 @@ pub fn board_path(slug: &str) -> String {
 }
 
 fn board_dir(vault: &Path, slug: &str) -> CoreResult<PathBuf> {
-    Ok(vault.join(board_path(&validate_slug(slug)?)))
+    vault_rel(vault, &board_path(&validate_slug(slug)?))
 }
 
 fn board_rel(slug: &str, name: &str) -> String {
@@ -444,6 +444,7 @@ pub fn plan_board_move(vault: &Path, slug: &str, folder: &str) -> CoreResult<(St
     if parent.split('/').any(is_hidden) {
         return Err(refused(crate::error::PathReason::Hidden));
     }
+    vault_rel(vault, &parent)?;
     // The board itself, a folder in it, or a folder in another board.
     let mut up = parent.as_str();
     loop {
@@ -497,6 +498,7 @@ pub fn move_board_to_folder(vault: &Path, slug: &str, folder: &str) -> CoreResul
 /// without a key that becomes a neighbour is given none — the key is chosen
 /// against the keyed boards only, and the unkeyed ones stay after them.
 pub fn move_board(vault: &Path, slug: &str, position: &Position) -> CoreResult<Board> {
+    let slug = validate_slug(slug)?;
     let keyed: Vec<BoardRef> = list_boards(vault)?
         .into_iter()
         .filter(|b| b.order.is_some() && b.slug != slug)
@@ -509,19 +511,25 @@ pub fn move_board(vault: &Path, slug: &str, position: &Position) -> CoreResult<B
         Position::First => order::key_between(None, keyed.first().and_then(key)).map_err(bad)?,
         Position::Last => order::key_between(keyed.last().and_then(key), None).map_err(bad)?,
         Position::After(after) => {
-            let Some(i) = keyed.iter().position(|b| &b.slug == after) else {
+            let after = validate_slug(after)?;
+            let Some(i) = keyed.iter().position(|b| b.slug == after) else {
                 return Err(CoreError::NotFound {
-                    path: board_rel(after, "board.json#order"),
+                    path: board_rel(&after, "board.json#order"),
                 });
             };
-            order::key_between(key(&keyed[i]), keyed.get(i + 1).and_then(key)).map_err(bad)?
+            let a = key(&keyed[i]);
+            let next = keyed[i + 1..]
+                .iter()
+                .filter_map(key)
+                .find(|k| a.is_none_or(|a| *k > a));
+            order::key_between(a, next).map_err(bad)?
         }
     };
     for attempt in 0..2 {
-        let doc = read_board(vault, slug)?;
+        let doc = read_board(vault, &slug)?;
         let mut board = doc.board.clone();
         board.order = Some(order.clone());
-        match write_board(vault, slug, &board, &doc.precondition) {
+        match write_board(vault, &slug, &board, &doc.precondition) {
             Ok(_) => return Ok(board),
             Err(CoreError::Conflict { .. }) if attempt == 0 => continue,
             Err(e) => return Err(e),
@@ -763,13 +771,11 @@ fn order_for(
                 });
             };
             let a = live[i].order.as_str();
-            let b = live.get(i + 1).map(|c| c.order.as_str());
-            if b.is_some_and(|b| b <= a) {
-                // A tie from two devices choosing the same key: re-key after both.
-                return order::key_between(b, live.get(i + 2).map(|c| c.order.as_str()))
-                    .map_err(bad);
-            }
-            order::key_between(Some(a), b).map_err(bad)
+            let next = live[i + 1..]
+                .iter()
+                .map(|c| c.order.as_str())
+                .find(|k| *k > a);
+            order::key_between(Some(a), next).map_err(bad)
         }
     }
 }
@@ -951,27 +957,29 @@ pub fn remove_card(vault: &Path, slug: &str, id: &str) -> CoreResult<Card> {
 /// the source is tombstoned like a deletion — the sync-safe way to make a
 /// file vanish (ADR-0006). `created` is kept, `updated` is now.
 pub fn move_card_to_board(vault: &Path, from: &str, id: &str, to: &str) -> CoreResult<Card> {
+    let from = validate_slug(from)?;
+    let to = validate_slug(to)?;
     if from == to {
-        return Ok(read_card(vault, from, id)?.card);
+        return Ok(read_card(vault, &from, id)?.card);
     }
-    let doc = read_card(vault, from, id)?;
-    let target = read_board(vault, to)?.board;
+    let doc = read_card(vault, &from, id)?;
+    let target = read_board(vault, &to)?.board;
     let column = target
         .columns
         .first()
         .map(|c| c.id.clone())
         .ok_or_else(|| CoreError::NotFound {
-            path: board_rel(to, "board.json#columns"),
+            path: board_rel(&to, "board.json#columns"),
         })?;
-    let cards = list_cards(vault, to)?;
+    let cards = list_cards(vault, &to)?;
     let mut card = doc.card;
     card.order = order_for(&cards, &column, &Position::Last, None)?;
     card.column = column;
     card.deleted = None;
     card.updated = now_rfc3339_ms();
-    create_atomic(&card_path(vault, to, id)?, &to_json_bytes(&card)?)?;
-    remove_card(vault, from, id)?;
-    purge_tombstones(vault, to, &cards)?;
+    create_atomic(&card_path(vault, &to, id)?, &to_json_bytes(&card)?)?;
+    remove_card(vault, &from, id)?;
+    purge_tombstones(vault, &to, &cards)?;
     Ok(card)
 }
 
@@ -1167,6 +1175,7 @@ fn resolve_cards_once(vault: &Path, slug: &str, report: &mut ConflictReport) -> 
 /// with the same rule; columns present in either version are unioned so no
 /// card is orphaned (`updated` stays the winner's).
 pub fn resolve_board_conflicts(vault: &Path, slug: &str) -> CoreResult<ConflictReport> {
+    let _guard = MaterializeOff::new()?;
     let board = board_dir(vault, slug)?;
     let mut report = ConflictReport::default();
     let entries = list_dir(&board)?;
@@ -1174,6 +1183,10 @@ pub fn resolve_board_conflicts(vault: &Path, slug: &str) -> CoreResult<ConflictR
     let mut candidates: Vec<(PathBuf, Vec<u8>, Board)> = Vec::new();
     for e in &entries {
         if e.kind != EntryKind::File || is_hidden(&e.name) || e.name == "board.json" {
+            continue;
+        }
+        // Rule 7: a cloud-only conflict sibling is never downloaded to be compared.
+        if e.cloud_only {
             continue;
         }
         let Some((orig, _)) = conflict_copy_candidate(
@@ -2291,5 +2304,71 @@ mod tests {
             move_card_to_board(v, "harbor", &a.id, "nope"),
             Err(CoreError::NotFound { .. })
         ));
+        // Alternate slug spelling of the same board is a no-op, not AlreadyExists.
+        let same = move_card_to_board(v, "harbor", &a.id, "boards/harbor").unwrap();
+        assert_eq!(same.id, a.id);
+    }
+
+    #[test]
+    fn board_and_card_ordering_handles_multi_way_key_ties_and_slug_forms() {
+        let t = vault();
+        let v = t.path();
+        for slug in ["beta", "gamma"] {
+            create_board(
+                v,
+                slug,
+                slug,
+                vec![Column {
+                    id: "todo".into(),
+                    name: "Todo".into(),
+                }],
+            )
+            .unwrap();
+        }
+        // Force tied order keys on two boards.
+        for slug in ["atlas", "beta"] {
+            let doc = read_board(v, slug).unwrap();
+            let mut b = doc.board;
+            b.order = Some("a0".into());
+            write_board(v, slug, &b, &doc.precondition).unwrap();
+        }
+        let moved = move_board(v, "boards/gamma", &Position::After("boards/atlas".into())).unwrap();
+        assert!(moved.order.as_deref().unwrap() > "a0");
+
+        // Force three-way tie on card order keys.
+        let c1 = add(v, "C1", Some("todo"), Position::Last);
+        let c2 = add(v, "C2", Some("todo"), Position::Last);
+        let c3 = add(v, "C3", Some("todo"), Position::Last);
+        for id in [&c1.id, &c2.id, &c3.id] {
+            let doc = read_card(v, "atlas", id).unwrap();
+            let mut c = doc.card;
+            c.order = "a0".into();
+            write_atomic(
+                &card_path(v, "atlas", id).unwrap(),
+                &to_json_bytes(&c).unwrap(),
+                Some(&doc.precondition),
+            )
+            .unwrap();
+        }
+        let c4 = add(v, "C4", Some("todo"), Position::After(c1.id.clone()));
+        assert!(c4.order.as_str() > "a0");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn board_operations_refuse_symlink_escape() {
+        use std::os::unix::fs::symlink;
+        let t = vault();
+        let v = t.path();
+        let outside = tempfile::tempdir().unwrap();
+        let outside_sub = outside.path().join("sub");
+        std::fs::create_dir_all(&outside_sub).unwrap();
+        symlink(outside.path(), v.join("linked")).unwrap();
+
+        let err = move_board_to_folder(v, "atlas", "linked/sub").unwrap_err();
+        assert!(matches!(err, CoreError::InvalidPath { .. }), "{err:?}");
+
+        let err = read_board(v, "linked/sub").unwrap_err();
+        assert!(matches!(err, CoreError::InvalidPath { .. }), "{err:?}");
     }
 }

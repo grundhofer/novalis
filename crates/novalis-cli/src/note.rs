@@ -110,7 +110,10 @@ pub fn parse_duration(raw: &str) -> Result<Duration, CliError> {
     match unit {
         "ms" => Ok(Duration::from_millis(value)),
         "" | "s" => Ok(Duration::from_secs(value)),
-        "m" => Ok(Duration::from_secs(value * 60)),
+        "m" => value
+            .checked_mul(60)
+            .map(Duration::from_secs)
+            .ok_or_else(bad),
         _ => Err(bad()),
     }
 }
@@ -130,5 +133,6 @@ mod tests {
         assert_eq!(parse_duration("7").unwrap(), Duration::from_secs(7));
         assert!(parse_duration("later").is_err());
         assert!(parse_duration("30h").is_err());
+        assert!(parse_duration("999999999999999999m").is_err());
     }
 }

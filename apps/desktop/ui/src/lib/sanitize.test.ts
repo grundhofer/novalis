@@ -48,6 +48,8 @@ describe("sanitizeInto", () => {
     // Nothing navigates the webview anyway, but a destination that is only
     // ever code has no business being copied at all.
     expect(clean('<a href="javascript:alert(1)">no</a>')).toBe("<a>no</a>");
+    expect(clean('<a href=" javascript:alert(1)">no</a>')).toBe("<a>no</a>");
+    expect(clean('<a href="\tjava\tscript:alert(1)">no</a>')).toBe("<a>no</a>");
     expect(clean('<a href="data:text/html,<b>no</b>">no</a>')).toBe("<a>no</a>");
   });
 
@@ -58,6 +60,7 @@ describe("sanitizeInto", () => {
     // A remote image is not fetched and not remembered: without a name
     // inside the book there is nothing for the reader to resolve.
     expect(clean('<img src="https://example.com/pixel.gif" alt="">')).toBe('<img alt="">');
+    expect(clean('<img src=" https://example.com/pixel.gif" alt="">')).toBe('<img alt="">');
     // A picture out of a Word document is the value itself (ADR-0024) and
     // travels the same way, because what an `<img>` loads stays the
     // reader's decision.

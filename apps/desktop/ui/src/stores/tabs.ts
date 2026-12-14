@@ -171,12 +171,26 @@ export const useTabs = create<TabsState>((set, get) => ({
       const tabs = s.tabs.filter((t) => t !== path);
       const active =
         s.active === path ? (tabs[Math.min(index, tabs.length - 1)] ?? null) : s.active;
+      let removedAtOrBefore = 0;
+      const history: string[] = [];
+      for (let i = 0; i < s.history.length; i += 1) {
+        const entry = s.history[i] as string;
+        if (entry === path) {
+          if (i <= s.historyIndex) removedAtOrBefore += 1;
+        } else {
+          history.push(entry);
+        }
+      }
+      const historyIndex =
+        history.length === 0
+          ? -1
+          : Math.max(0, Math.min(history.length - 1, s.historyIndex - removedAtOrBefore));
       return {
         tabs,
         active,
         closed: [path, ...s.closed.filter((p) => p !== path)].slice(0, MAX_CLOSED),
-        history: s.history.filter((p) => p !== path),
-        historyIndex: Math.max(-1, s.historyIndex - 1),
+        history,
+        historyIndex,
       };
     });
     // The neighbour that becomes current is chosen like any current tab.

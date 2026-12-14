@@ -99,6 +99,15 @@ pub fn hostname() -> String {
     }
 }
 
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
 /// Percent-decode `s` (invalid sequences are kept verbatim).
 pub fn percent_decode(s: &str) -> String {
     if !s.contains('%') {
@@ -109,8 +118,8 @@ pub fn percent_decode(s: &str) -> String {
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) {
-                out.push(v);
+            if let (Some(hi), Some(lo)) = (hex_val(bytes[i + 1]), hex_val(bytes[i + 2])) {
+                out.push((hi << 4) | lo);
                 i += 3;
                 continue;
             }
@@ -186,6 +195,10 @@ mod tests {
             percent_decode(&percent_encode_path("x #1 100%.md")),
             "x #1 100%.md"
         );
+        // `%` followed by a multi-byte UTF-8 sequence must not panic on a char boundary.
+        assert_eq!(percent_decode("50%€.md"), "50%€.md");
+        assert_eq!(percent_decode("%aä.md"), "%aä.md");
+        assert_eq!(percent_decode("note.md#50%–100%"), "note.md#50%–100%");
     }
 
     #[test]

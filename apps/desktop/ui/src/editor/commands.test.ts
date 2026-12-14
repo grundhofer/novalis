@@ -232,4 +232,11 @@ describe("editor.joinLines", () => {
     expect(runEditorCommand("editor.joinLines")).toBe(false);
     v.destroy();
   });
+
+  it("merges overlapping adjacent cursors without throwing", () => {
+    const v = view("aaa\nbbb\nccc", EditorSelection.create([EditorSelection.cursor(0), EditorSelection.cursor(4)]));
+    expect(runEditorCommand("editor.joinLines")).toBe(true);
+    expect(v.state.doc.toString()).toBe("aaa bbb ccc");
+    v.destroy();
+  });
 });
