@@ -248,4 +248,30 @@ describe("CbzViewer", () => {
       useVault.setState({ children: {} });
     }
   });
+
+  it("does not leak object URLs when unmounted while readPacked is in flight", async () => {
+    let resolvePages!: (value: unknown) => void;
+    const pendingPages = new Promise((resolve) => {
+      resolvePages = resolve;
+    });
+    vi.mocked(commands.readPacked)
+      .mockResolvedValueOnce({
+        status: "ok",
+        data: { path: "comics/moon.cbz", entries: [{ name: "01.jpg", size: "1" }], parts: [] },
+      } as never)
+      .mockReturnValueOnce(pendingPages as never);
+
+    const createSpy = vi.spyOn(URL, "createObjectURL");
+    const { unmount } = render(<CbzViewer path="comics/moon.cbz" />);
+    await flush();
+    unmount();
+
+    resolvePages({
+      status: "ok",
+      data: { path: "comics/moon.cbz", entries: [], parts: [{ name: "01.jpg", base64: "YQ==" }] },
+    });
+    await flush();
+
+    expect(createSpy).not.toHaveBeenCalled();
+  });
 });

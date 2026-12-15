@@ -115,8 +115,12 @@ class ImageWidget extends WidgetType {
     return img;
   }
 
+  protected destroyed = false;
+
   override destroy(): void {
+    this.destroyed = true;
     this.stop?.();
+    this.stop = null;
   }
 
   override ignoreEvent(): boolean {
@@ -248,8 +252,12 @@ abstract class BlockWidget extends WidgetType {
     return host;
   }
 
+  protected destroyed = false;
+
   override destroy(): void {
+    this.destroyed = true;
     this.stop?.();
+    this.stop = null;
   }
 
   override ignoreEvent(): boolean {
@@ -274,10 +282,12 @@ class TableWidget extends BlockWidget {
     const host = this.frame(view, "nv-live-table");
     renderTable(this.source)
       .then((html) => {
+        if (this.destroyed) return;
         this.stop = dressTable(host, html, this.name, this.notePath, () => view.requestMeasure());
         view.requestMeasure();
       })
       .catch((error: unknown) => {
+        if (this.destroyed) return;
         // The source stays readable as text, and the failure is said.
         host.textContent = this.source;
         report(error);

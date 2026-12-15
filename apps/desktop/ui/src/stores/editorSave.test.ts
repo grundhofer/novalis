@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { PreconditionDto } from "../ipc/bindings";
 import { commands, NovalisError, unwrap } from "../ipc/client";
 import { AUTOSAVE_MS, useEditorSave } from "./editorSave";
 import { useUi } from "./ui";
@@ -543,6 +544,99 @@ describe("useEditorSave.deletedOnDisk", () => {
       expect(externalChange).toHaveBeenCalledWith("a.md");
     } finally {
       useEditorSave.setState({ externalChange: real });
+    }
+  });
+
+  it("close() awaits an in-flight save and writes edits typed while it ran", async () => {
+    let resolveFirst!: (value: PreconditionDto) => void;
+    const firstWrite = new Promise<PreconditionDto>((resolve) => {
+      resolveFirst = resolve;
+    });
+    vi.mocked(unwrap)
+      .mockReturnValueOnce(firstWrite)
+      .mockResolvedValueOnce({ mtimeNs: "2", size: "2", hash: "h2" });
+
+    let live = "v1";
+    useEditorSave.setState({ docs: { "a.md": { ...doc("a.md"), text: "v1", dirty: true } } });
+    useEditorSave.getState().attach("a.md", () => live);
+
+    const firstSave = useEditorSave.getState().save("a.md");
+    // User types "v2" while "v1" is still being written, then closes the tab.
+    live = "v2";
+    useEditorSave.getState().touch("a.md");
+    const closing = useEditorSave.getState().close("a.md");
+
+    resolveFirst({ mtimeNs: "1", size: "2", hash: "h1" });
+    await Promise.all([firstSave, closing]);
+
+    expect(commands.writeFile).toHaveBeenNthCalledWith(1, "a.md", "v1", doc("a.md").precondition);
+    expect(commands.writeFile).toHaveBeenNthCalledWith(2, "a.md", "v2", {
+      mtimeNs: "1",
+      size: "2",
+      hash: "h1",
+    });
+    expect(useEditorSave.getState().docs["a.md"]).toBeUndefined();
+  });
+
+  it("keepBoth() writes unsaved edits made after the conflict copy was created", async () => {
+    vi.mocked(unwrap)
+      .mockResolvedValueOnce({ mtimeNs: "2", size: "2", hash: "h2" })
+      .mockResolvedValueOnce({
+        path: "a (conflict).md",
+        text: "v2",
+        precondition: { mtimeNs: "2", size: "2", hash: "h2" },
+        binary: false,
+        utf8: true,
+        plainMode: false,
+        readOnly: false,
+        tooLarge: false,
+      });
+    useEditorSave.setState({
+      docs: {
+        "a.md": {
+          ...doc("a.md"),
+          text: "v2",
+          savedText: "v1",
+          writePath: "a (conflict).md",
+          dirty: true,
+          banner: { kind: "changedOnDisk" },
+        },
+      },
+    });
+
+    const copy = await useEditorSave.getState().keepBoth("a.md");
+    expect(copy).toBe("a (conflict).md");
+    expect(commands.writeFile).toHaveBeenCalledWith("a (conflict).md", "v2", null);
+    expect(useEditorSave.getState().docs["a (conflict).md"]?.text).toBe("v2");
+  });
+
+  it("resets saving flag when writeConflictCopy fails or when renamed mid-save", async () => {
+    const conflict = Object.assign(new Error("conflict"), { conflict: true });
+    vi.mocked(unwrap)
+      .mockRejectedValueOnce(conflict)
+      .mockResolvedValueOnce({ text: "disk" }) // isGone -> false
+      .mockRejectedValueOnce(new Error("disk full"));
+    useEditorSave.setState({ docs: { "a.md": { ...doc("a.md"), text: "mine", dirty: true } } });
+
+    await expect(useEditorSave.getState().save("a.md")).rejects.toThrow("disk full");
+    expect(useEditorSave.getState().docs["a.md"]?.saving).toBe(false);
+
+    useEditorSave.setState({ docs: { "b.md": { ...doc("b.md"), saving: true } } });
+    useEditorSave.getState().rename("b.md", "c.md");
+    expect(useEditorSave.getState().docs["c.md"]?.saving).toBe(false);
+  });
+
+  it("reset() clears all docs and cancels pending autosave timers", () => {
+    vi.useFakeTimers();
+    try {
+      useEditorSave.setState({ docs: { "a.md": { ...doc("a.md"), text: "x", dirty: true } } });
+      useEditorSave.getState().touch("a.md");
+      useEditorSave.getState().reset();
+      expect(useEditorSave.getState().docs).toEqual({});
+      vi.advanceTimersByTime(5000);
+      expect(commands.writeFile).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

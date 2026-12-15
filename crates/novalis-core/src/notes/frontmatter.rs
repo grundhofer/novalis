@@ -138,8 +138,19 @@ fn flow_items(inner: &str) -> Vec<String> {
     let mut items = Vec::new();
     let mut cur = String::new();
     let mut quote: Option<char> = None;
+    let mut escaped = false;
     for c in inner.chars() {
         match quote {
+            Some('"') => {
+                cur.push(c);
+                if escaped {
+                    escaped = false;
+                } else if c == '\\' {
+                    escaped = true;
+                } else if c == '"' {
+                    quote = None;
+                }
+            }
             Some(q) => {
                 cur.push(c);
                 if c == q {
@@ -687,5 +698,16 @@ mod tests {
             "---\ntags: [x]\n---\nplain\n"
         );
         assert_eq!(read(&add_tag("plain\n", "x").unwrap()).tags, vec!["x"]);
+    }
+
+    #[test]
+    fn flow_list_roundtrips_escaped_quotes_and_commas() {
+        let tags = vec![
+            "a\"b, c".to_string(),
+            "slash\\".to_string(),
+            "plain".to_string(),
+        ];
+        let doc = set_tags("body\n", &tags).unwrap();
+        assert_eq!(read(&doc).tags, tags);
     }
 }

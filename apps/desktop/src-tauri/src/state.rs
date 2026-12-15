@@ -125,6 +125,9 @@ pub struct AppState {
     /// The folders of files open from outside the vault (ADR-0047); started
     /// by the first such file and kept across vault switches.
     external: Mutex<Option<ExternalWatcher>>,
+    /// Serializes read-modify-write updates to `settings.json` so concurrent
+    /// `settings_set` and `open_vault` calls cannot lose each other's changes.
+    settings_lock: Mutex<()>,
     config_dir: PathBuf,
 }
 
@@ -145,6 +148,7 @@ impl AppState {
             quitting: AtomicBool::new(false),
             window: Mutex::new(None),
             external: Mutex::new(None),
+            settings_lock: Mutex::new(()),
             config_dir,
         }
     }
@@ -185,6 +189,20 @@ impl AppState {
         // Nothing here is a half-updated invariant (three plain fields), so
         // recovering is strictly better than taking the whole app down.
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Atomically mutate and persist `settings.json`, returning `(before, after)`.
+    pub fn update_settings<F>(&self, mutate: F) -> IpcResult<(Settings, Settings)>
+    where
+        F: FnOnce(&mut Settings),
+    {
+        let _guard = self.settings_lock.lock().unwrap_or_else(|e| e.into_inner());
+        let before = self.settings();
+        let mut after = before.clone();
+        mutate(&mut after);
+        after.save(&self.settings_path())?;
+        self.set_settings(after.clone());
+        Ok((before, after))
     }
 
     pub fn settings_path(&self) -> PathBuf {
@@ -356,5 +374,38 @@ mod tests {
         let state = AppState::new(PathBuf::new(), Settings::default());
         assert!(state.begin_quit());
         assert!(!state.begin_quit());
+    }
+
+    #[test]
+    fn concurrent_update_settings_does_not_lose_updates() {
+        let dir = std::env::temp_dir().join(format!(
+            "novalis-state-test-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let state = Arc::new(AppState::new(dir.clone(), Settings::default()));
+        let s1 = state.clone();
+        let s2 = state.clone();
+        let t1 = std::thread::spawn(move || {
+            s1.update_settings(|s| {
+                s.last_vault = Some("/vault-a".into());
+            })
+            .unwrap();
+        });
+        let t2 = std::thread::spawn(move || {
+            s2.update_settings(|s| {
+                s.spellcheck = false;
+            })
+            .unwrap();
+        });
+        t1.join().unwrap();
+        t2.join().unwrap();
+        let final_mem = state.settings();
+        let final_disk = Settings::load(&state.settings_path()).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(final_mem.last_vault.as_deref(), Some("/vault-a"));
+        assert!(!final_mem.spellcheck);
+        assert_eq!(final_disk, final_mem);
     }
 }

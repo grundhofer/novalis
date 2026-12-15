@@ -112,7 +112,9 @@ pub fn read(path: &Path, names: &[String]) -> CoreResult<Vec<PackedPart>> {
 /// The rows' bytes, within [`MAX_READ_BYTES`] for the call as a whole.
 fn read_rows(path: &Path, archive: &Archive, wanted: &[&Row]) -> CoreResult<Vec<PackedPart>> {
     // What the archive says it would take, before a byte of it is inflated.
-    let declared: u64 = wanted.iter().map(|row| row.size).sum();
+    let declared: u64 = wanted
+        .iter()
+        .fold(0u64, |acc, row| acc.saturating_add(row.size));
     if declared > MAX_READ_BYTES {
         return Err(too_much(path, declared));
     }
@@ -512,5 +514,22 @@ mod tests {
         assert!(declares_drm(
             r#"<EncryptionMethod Algorithm="http://www.idpf.org/2008/embedding"/><EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes256-cbc"/>"#
         ));
+    }
+
+    #[test]
+    fn read_rows_saturates_declared_size_without_overflow() {
+        let tmp = tempfile::tempdir().unwrap();
+        let p = write(
+            tmp.path(),
+            "tiny.zip",
+            &zip(&[("a.txt", b"hi"), ("b.txt", b"yo")]),
+        );
+        let (archive, mut buf) = open(&p).unwrap();
+        let mut rows = directory(&p, &archive, &mut buf).unwrap();
+        rows[0].size = u64::MAX;
+        rows[1].size = 1;
+        let refs: Vec<&Row> = rows.iter().collect();
+        let err = read_rows(&p, &archive, &refs).unwrap_err();
+        assert_eq!(err.code(), "parse");
     }
 }

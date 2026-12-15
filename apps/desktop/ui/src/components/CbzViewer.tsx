@@ -119,7 +119,10 @@ export default function CbzViewer({ path }: { path: string }) {
       const missing = wanted.filter((name) => !held.current.has(name));
       if (missing.length > 0) {
         const packed = await unwrap(commands.readPacked(path, missing));
+        if (cancelled) return;
         for (const part of packed.parts) {
+          const prev = held.current.get(part.name);
+          if (prev) URL.revokeObjectURL(prev);
           const blob = new Blob([decode(part.base64)], { type: mimeOf(part.name) });
           held.current.set(part.name, URL.createObjectURL(blob));
         }

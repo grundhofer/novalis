@@ -83,6 +83,8 @@ interface EditorSaveState {
   docs: Record<string, Doc>;
   open: (path: string) => Promise<Doc>;
   close: (path: string) => Promise<void>;
+  /** Drop every open buffer and pending autosave timer (vault switch). */
+  reset: () => void;
   rename: (from: string, to: string) => void;
   /** Register the live buffer's reader once the editor is mounted. */
   attach: (path: string, read: () => string) => void;
@@ -116,6 +118,7 @@ interface EditorSaveState {
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const readers = new Map<string, () => string>();
 const pending = new Set<string>();
+const inFlight = new Map<string, Promise<void>>();
 
 /** Whether `path` is not on disk (any other read failure is thrown). */
 async function isGone(path: string): Promise<boolean> {
@@ -222,6 +225,14 @@ export const useEditorSave = create<EditorSaveState>((set, get) => ({
     });
   },
 
+  reset: () => {
+    for (const path of [...timers.keys()]) cancelTimer(path);
+    pending.clear();
+    readers.clear();
+    inFlight.clear();
+    set({ docs: {} });
+  },
+
   rename: (from, to) => {
     if (from === to || !get().docs[from]) return;
     // The map is keyed by path, so a rename has to re-key it or the pane reads
@@ -245,6 +256,8 @@ export const useEditorSave = create<EditorSaveState>((set, get) => ({
       docs[to] = {
         ...doc,
         path: to,
+        // Any in-flight save is keyed by `from` and will not update `docs[to]`.
+        saving: false,
         // Only follow the rename while we are writing to the note itself: a
         // conflict copy from §5.3 step 3 keeps the path it was given.
         writePath: doc.writePath === from ? to : doc.writePath,
@@ -293,6 +306,13 @@ export const useEditorSave = create<EditorSaveState>((set, get) => ({
   },
 
   save: async (path) => {
+    // If a write is already in flight, wait for it to finish before checking
+    // whether newer edits still need to be written — otherwise `close()` and
+    // `flushAll()` could return before the in-flight write lands or drop edits
+    // typed while it ran.
+    while (inFlight.has(path)) {
+      await inFlight.get(path)?.catch(() => undefined);
+    }
     cancelTimer(path);
     get().flush(path);
     const doc = get().docs[path];
@@ -307,78 +327,94 @@ export const useEditorSave = create<EditorSaveState>((set, get) => ({
     const expected = doc.writePath === doc.path ? doc.precondition : null;
     set((s) => ({ docs: { ...s.docs, [path]: { ...doc, saving: true } } }));
 
+    const run = (async () => {
+      try {
+        const precondition = await unwrap(commands.writeFile(doc.writePath, text, expected));
+        // Step 4 cuts both ways: the tree never hears of this write either, so
+        // its "Modified" column kept the time the note was opened. The conflict
+        // copy is a row of its own while the autosaves go there.
+        useVault.getState().touch(doc.writePath, precondition);
+        // Typing during the write leaves the buffer ahead of what was written:
+        // the doc stays dirty and the clock is re-armed, because the tick that
+        // fired meanwhile found `saving` and left. (Before the lazy mirror this
+        // window silently waited for the next keystroke.)
+        const latest = get().flush(path) ?? text;
+        set((s) => {
+          const current = s.docs[path];
+          if (!current) return s;
+          return {
+            docs: {
+              ...s.docs,
+              [path]: {
+                ...current,
+                saving: false,
+                savedText: text,
+                dirty: latest !== text,
+                precondition: current.writePath === current.path ? precondition : current.precondition,
+                lastWriteHash:
+                  current.writePath === current.path ? precondition.hash : current.lastWriteHash,
+              },
+            },
+          };
+        });
+        if (latest !== text && get().docs[path]) armAutosave(path, get().save);
+      } catch (error) {
+        const clearSaving = () =>
+          set((s) => {
+            const current = s.docs[path];
+            return current ? { docs: { ...s.docs, [path]: { ...current, saving: false } } } : s;
+          });
+        if (!isConflict(error) || doc.writePath !== doc.path) {
+          clearSaving();
+          throw error;
+        }
+        try {
+          // A conflict because the file is gone is a deletion, not a change (the
+          // autosave can reach it before the watcher reports it): the text waits
+          // under the deleted-on-disk banner instead of in a conflict copy.
+          if (await isGone(path)) {
+            set((s) => {
+              const current = s.docs[path];
+              return current
+                ? { docs: { ...s.docs, [path]: { ...current, saving: false, banner: { kind: "deletedOnDisk" } } } }
+                : s;
+            });
+            return;
+          }
+          // §5.3 step 3: the buffer goes to a conflict copy immediately and keeps
+          // autosaving there. Nothing is lost and nothing is clobbered.
+          const copy = await unwrap(commands.writeConflictCopy(path, text));
+          const latest = get().flush(path) ?? text;
+          set((s) => {
+            const current = s.docs[path];
+            if (!current) return s;
+            return {
+              docs: {
+                ...s.docs,
+                [path]: {
+                  ...current,
+                  saving: false,
+                  dirty: latest !== text,
+                  savedText: text,
+                  writePath: copy,
+                  banner: { kind: "changedOnDisk" },
+                },
+              },
+            };
+          });
+          if (latest !== text && get().docs[path]) armAutosave(path, get().save);
+        } catch (conflictError) {
+          clearSaving();
+          throw conflictError;
+        }
+      }
+    })();
+
+    inFlight.set(path, run);
     try {
-      const precondition = await unwrap(commands.writeFile(doc.writePath, text, expected));
-      // Step 4 cuts both ways: the tree never hears of this write either, so
-      // its "Modified" column kept the time the note was opened. The conflict
-      // copy is a row of its own while the autosaves go there.
-      useVault.getState().touch(doc.writePath, precondition);
-      // Typing during the write leaves the buffer ahead of what was written:
-      // the doc stays dirty and the clock is re-armed, because the tick that
-      // fired meanwhile found `saving` and left. (Before the lazy mirror this
-      // window silently waited for the next keystroke.)
-      const latest = get().flush(path) ?? text;
-      set((s) => {
-        const current = s.docs[path];
-        if (!current) return s;
-        return {
-          docs: {
-            ...s.docs,
-            [path]: {
-              ...current,
-              saving: false,
-              savedText: text,
-              dirty: latest !== text,
-              precondition: current.writePath === current.path ? precondition : current.precondition,
-              lastWriteHash:
-                current.writePath === current.path ? precondition.hash : current.lastWriteHash,
-            },
-          },
-        };
-      });
-      if (latest !== text && get().docs[path]) armAutosave(path, get().save);
-    } catch (error) {
-      if (!isConflict(error) || doc.writePath !== doc.path) {
-        set((s) => {
-          const current = s.docs[path];
-          return current ? { docs: { ...s.docs, [path]: { ...current, saving: false } } } : s;
-        });
-        throw error;
-      }
-      // A conflict because the file is gone is a deletion, not a change (the
-      // autosave can reach it before the watcher reports it): the text waits
-      // under the deleted-on-disk banner instead of in a conflict copy.
-      if (await isGone(path)) {
-        set((s) => {
-          const current = s.docs[path];
-          return current
-            ? { docs: { ...s.docs, [path]: { ...current, saving: false, banner: { kind: "deletedOnDisk" } } } }
-            : s;
-        });
-        return;
-      }
-      // §5.3 step 3: the buffer goes to a conflict copy immediately and keeps
-      // autosaving there. Nothing is lost and nothing is clobbered.
-      const copy = await unwrap(commands.writeConflictCopy(path, text));
-      const latest = get().flush(path) ?? text;
-      set((s) => {
-        const current = s.docs[path];
-        if (!current) return s;
-        return {
-          docs: {
-            ...s.docs,
-            [path]: {
-              ...current,
-              saving: false,
-              dirty: latest !== text,
-              savedText: text,
-              writePath: copy,
-              banner: { kind: "changedOnDisk" },
-            },
-          },
-        };
-      });
-      if (latest !== text && get().docs[path]) armAutosave(path, get().save);
+      await run;
+    } finally {
+      if (inFlight.get(path) === run) inFlight.delete(path);
     }
   },
 
@@ -580,13 +616,22 @@ export const useEditorSave = create<EditorSaveState>((set, get) => ({
   },
 
   keepBoth: async (path) => {
+    while (inFlight.has(path)) {
+      await inFlight.get(path)?.catch(() => undefined);
+    }
+    cancelTimer(path);
     get().flush(path);
     const doc = get().docs[path];
     if (!doc) return path;
-    const copy =
-      doc.writePath === doc.path
-        ? await unwrap(commands.writeConflictCopy(path, doc.text))
-        : doc.writePath;
+    let copy: string;
+    if (doc.writePath === doc.path) {
+      copy = await unwrap(commands.writeConflictCopy(path, doc.text));
+    } else {
+      copy = doc.writePath;
+      if (doc.dirty || doc.text !== doc.savedText) {
+        await unwrap(commands.writeFile(copy, doc.text, null));
+      }
+    }
     // The tab follows the copy: that is the text the user is editing.
     const file = await unwrap(commands.readFile(copy));
     pending.delete(path);

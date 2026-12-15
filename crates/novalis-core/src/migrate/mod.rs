@@ -167,7 +167,7 @@ pub fn sanitize_stem(title: &str) -> (String, bool) {
         out = out.replace("  ", " ");
         changed = true;
     }
-    let trimmed = out.trim().trim_end_matches('.').trim_end();
+    let trimmed = out.trim_matches(|c: char| c.is_whitespace() || c == '.');
     if trimmed != out {
         changed = true;
     }
@@ -451,13 +451,14 @@ pub fn apply(vault: &Path, opts: &MigrateOptions) -> CoreResult<MigrateReport> {
         });
     }
 
-    // Two-phase renames: everything goes through a temporary name first, so
-    // a plan that swaps two names (a → b, b → a) never needs a free slot.
+    // Two-phase renames: any rename whose target is another rename's source
+    // goes through a temporary name first, so swaps (a → b, b → a) and chains
+    // (a → b, b → c) never collide with a not-yet-moved file.
     let direct: Vec<&Rename> = plan.renames.iter().collect();
-    let targets: HashSet<String> = direct.iter().map(|r| fold(&r.to)).collect();
+    let sources: HashSet<String> = direct.iter().map(|r| fold(&r.from)).collect();
     let mut staged: Vec<(String, String)> = Vec::new();
     for r in &direct {
-        if targets.contains(&fold(&r.from)) && fold(&r.from) != fold(&r.to) {
+        if sources.contains(&fold(&r.to)) && fold(&r.from) != fold(&r.to) {
             let tmp = join_rel(
                 folder_of(&r.from),
                 &format!(".novalis-migrate-{}.md", stem_of(&r.from)),
@@ -546,6 +547,8 @@ mod tests {
         assert_eq!(sanitize_stem("Plain Title"), ("Plain Title".into(), false));
         assert_eq!(sanitize_stem("  padded  "), ("padded".into(), true));
         assert_eq!(sanitize_stem("trailing."), ("trailing".into(), true));
+        assert_eq!(sanitize_stem(".zshrc"), ("zshrc".into(), true));
+        assert_eq!(sanitize_stem("..."), ("".into(), true));
         assert_eq!(sanitize_stem("Über Nötes"), ("Über Nötes".into(), false));
         assert_eq!(unlinkable_chars("a#b|c#d"), "#|");
         assert_eq!(unlinkable_chars("clean"), "");
@@ -960,5 +963,25 @@ mod tests {
             }
         }
         n
+    }
+
+    #[test]
+    fn apply_handles_chain_renames_and_dot_prefixed_titles() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write(root, "A.md", &note("B", "Link to [[C]]\n"));
+        write(root, "B.md", &note("C", "Body B\n"));
+        write(root, "dot.md", &note(".zshrc", "Dotfile notes\n"));
+
+        let r = report(root, &MigrateOptions::default()).unwrap();
+        assert!(r.ok);
+        let applied = apply(root, &MigrateOptions::default()).unwrap();
+        assert!(applied.applied);
+        assert!(!root.join("A.md").exists());
+        assert!(root.join("B.md").exists());
+        assert!(root.join("C.md").exists());
+        assert!(root.join("zshrc.md").exists());
+        assert!(read(root, "B.md").contains("title: B"));
+        assert!(read(root, "C.md").contains("title: C"));
     }
 }

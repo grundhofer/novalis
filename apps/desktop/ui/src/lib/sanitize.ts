@@ -88,9 +88,16 @@ const LINK_SCHEMES = /^(?:https?|mailto|tel):/i;
  * reader answers a click on it with the preview's refusal, and a link the
  * reader silently swallowed would look broken instead.
  */
+/** Strip ASCII control characters and spaces browsers ignore when parsing URI schemes. */
+function cleanSchemeInput(value: string): string {
+  // eslint-disable-next-line no-control-regex
+  return value.replace(/[\u0000-\u0020]+/g, "");
+}
+
 function keepHref(href: string): boolean {
-  if (!SCHEME.test(href)) return true;
-  return LINK_SCHEMES.test(href);
+  const cleaned = cleanSchemeInput(href);
+  if (!SCHEME.test(cleaned)) return true;
+  return LINK_SCHEMES.test(cleaned);
 }
 
 /** A copy of `source`'s children, built in `into`, with only what is allowed. */
@@ -140,6 +147,7 @@ function copyAttributes(source: Element, target: Element, name: string): void {
   // URL once it has the bytes, and an image it cannot find stays alt text.
   if (name === "img") {
     const src = source.getAttribute("src");
-    if (src && (!SCHEME.test(src) || DATA_IMAGE.test(src))) target.setAttribute("data-src", src);
+    const cleaned = src ? cleanSchemeInput(src) : "";
+    if (src && (!SCHEME.test(cleaned) || DATA_IMAGE.test(cleaned))) target.setAttribute("data-src", src);
   }
 }

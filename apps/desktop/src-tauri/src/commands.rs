@@ -197,10 +197,9 @@ fn attach_vault(app: &AppHandle, state: &AppState, root: PathBuf) -> IpcResult<(
     .map_err(|e| IpcError::internal(format!("watcher: {e}")))?;
     state.set_vault(Some(root.clone()), Some(handle), Some(cache));
 
-    let mut settings = state.settings();
-    settings.last_vault = Some(root.to_string_lossy().to_string());
-    settings.save(&state.settings_path())?;
-    state.set_settings(settings);
+    state.update_settings(|settings| {
+        settings.last_vault = Some(root.to_string_lossy().to_string());
+    })?;
     Ok(())
 }
 
@@ -514,6 +513,7 @@ pub async fn read_packed(
     let place = place_of(&state, &path)?;
     blocking(move || {
         let (abs, rel) = place.resolve(&path)?;
+        download_for_open(&abs, &rel)?;
         if entries.is_empty() {
             return Ok(PackedDto {
                 path: rel,
@@ -1369,15 +1369,14 @@ pub async fn settings_set(
     state: State<'_, AppState>,
     patch: SettingsPatchDto,
 ) -> IpcResult<SettingsDto> {
-    let mut settings: Settings = state.settings();
-    let spellcheck_before = settings.spellcheck;
-    let look_before = (settings.appearance, settings.tone);
-    patch.apply(&mut settings);
-    settings.save(&state.settings_path())?;
+    let (before, settings) = state.update_settings(|settings| {
+        patch.apply(settings);
+    })?;
+    let spellcheck_before = before.spellcheck;
+    let look_before = (before.appearance, before.tone);
     if settings.spellcheck != spellcheck_before {
         crate::spelling::seed(settings.spellcheck);
     }
-    state.set_settings(settings.clone());
     // The window's own mode and its ground follow the new choice (DSK-14,
     // ADR-0051 #22). The mode first: for `system` the ground asks the window
     // which mode it shows.

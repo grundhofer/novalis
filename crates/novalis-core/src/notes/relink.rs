@@ -303,6 +303,9 @@ pub fn relink_many(
     }
     for s in &specs {
         let abs = vault_note_rel(vault, &s.new_path)?;
+        if let Some(old_path) = s.old_path.as_deref() {
+            vault_note_rel(vault, old_path)?;
+        }
         if !opts.dry_run && std::fs::symlink_metadata(&abs).is_err() {
             return Err(CoreError::NotFound {
                 path: s.new_path.clone(),
@@ -733,5 +736,19 @@ mod tests {
             std::fs::read(root.join("nul.md")).unwrap(),
             b"# T\0 [[B]]\n"
         );
+    }
+
+    #[test]
+    fn relink_rejects_invalid_old_path() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        write(root, "sub/new.md", "");
+        let spec = RelinkSpec::new("old", "sub/new.md").with_old_path("../outside.md");
+        let err = relink_many(root, &[spec], &RelinkOptions { dry_run: true }).unwrap_err();
+        assert!(matches!(err, CoreError::InvalidPath { .. }), "{err:?}");
+
+        let abs = RelinkSpec::new("old", "sub/new.md").with_old_path("/etc/hosts");
+        let err = relink_many(root, &[abs], &RelinkOptions { dry_run: true }).unwrap_err();
+        assert!(matches!(err, CoreError::InvalidPath { .. }), "{err:?}");
     }
 }

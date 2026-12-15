@@ -405,7 +405,9 @@ async function trashPath(path: string): Promise<void> {
 async function openVault(): Promise<void> {
   const picked = await unwrap(commands.openVaultDialog());
   if (!picked) return;
+  await useEditorSave.getState().flushAll();
   const open = await unwrap(commands.openVault(picked));
+  useEditorSave.getState().reset();
   useVault.getState().setVault(open.vault, open.tree);
   useBoard.getState().setBoards(open.vault.boards);
   // The board pane closes with the tabs: `activeBoard` named a board of the
@@ -413,8 +415,8 @@ async function openVault(): Promise<void> {
   // at the next start against a vault that may not have it.
   useUi.getState().setActiveBoard(null);
   useTabs.getState().restore([], null);
-  // The recent files were the previous vault's (ADR-0037).
-  useTabs.setState({ recent: [] });
+  // The recent and closed lists were the previous vault's (ADR-0037).
+  useTabs.setState({ recent: [], closed: [] });
   await useFiles.getState().refresh();
 }
 
