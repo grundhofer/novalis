@@ -19,3 +19,9 @@ overrides:
 # line, which the lockfile already holds for another package. Drop this entry
 # once `pnpm why lodash-es` shows no 4.17.x left.
   "lodash-es@<4.17.24": ">=4.17.24"
+
+# mermaid 12 (ADR-0020) resolves dompurify ^3.4.17 to 3.4.17, below the high
+# advisory fixed in 3.5.0; `pnpm audit --audit-level=high` in ci.yml refuses
+# it. No mermaid release requires a newer dompurify yet, so the floor is lifted
+# here. Drop this entry once `pnpm why dompurify` shows no 3.4.x without it.
+  "dompurify@<3.5.0": ">=3.5.0"
