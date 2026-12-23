@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { defaultRangeExtractor, measureElement, useVirtualizer, type Range } from "@tanstack/react-virtual";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatDay } from "../i18n";
@@ -251,11 +251,15 @@ export default function Sidebar() {
     return () => observer.disconnect();
   }, [hasVault]);
 
+  const getItemKey = useCallback((index: number) => rows[index]?.entry.path ?? index, [rows]);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroller.current,
     scrollMargin: treeStart,
     estimateSize: () => rowHeight,
+    // A measured height belongs to its file: a conflict copy's higher row
+    // keeps it when a folder opened above moves the row down.
+    getItemKey,
     // A row drawn while the sidebar is hidden (`hidden`, so no box) measures
     // 0 px and kept it until drawn again: the tree came out short, and End
     // in the overlay sidebar could stop rows above the last one (measured in
