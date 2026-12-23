@@ -5,6 +5,50 @@ hand for someone who builds a product; the newest release stands first. Every pr
 release publishes it beside the copies, and `checks/update-copy.mjs` prints the sections between the release a copy
 had and the one it fetched. The headings are the release tags.
 
+## v5.0.1
+
+Small corrections of the new look. No renamed or removed token, class, attribute, key or signature; no product needs a
+change of its code.
+
+**What to do on Android**
+
+- Draw your screenshots anew: chips, the calendar, callouts with a title, a failed main action, and at large text the
+  list rows, the bar chart and the step bar look a little different. A test of your own that measures the height of a
+  list row at large text or of a callout turns.
+- The end of a list in your own words: „Das sind alle …“ instead of „Mehr … gibt es nicht.“, which sounds like a limit.
+  The template and the starter say it so now; the sentences of a product are its own.
+
+**Every Android app**
+
+- `SbChips`, `SbCalendar`: the inner radius (12 dp) instead of the control's (17 dp). A short chosen word and the
+  chosen day looked like an egg.
+- `SbSteps`: two to four steps show their numbers too when the words have no room (the fields were empty).
+- `SbBarChart`: at large text all labels are drawn a step smaller, down to their size at font scale 1.0, before one is
+  left out. When even that does not hold them all, some are left out at the full size, as before.
+- `SbListRow`: up to 4 dp more air above and below the words at large text. At font scale 1.0 nothing changes.
+- `SbCallout`: 4 dp between a title and its text.
+- `SbScreen` with a failed main action: in a wide window the action is as wide as the words it shows now, and at least
+  360 dp (at most half the zone), so its sentence has room. The light of the ground shows around it without an edge;
+  the tight light at the action itself is off until it is pressed again.
+
+**What to do on the web**
+
+- Nothing. A markup that still holds the „/“ between „DE“ and „EN“ may keep it; it is not shown. A least width set
+  only so that a segmented control does not turn into a select may go.
+- Draw your screenshots anew where a site header, a language switch or a step bar shows.
+
+**Every web product**
+
+- `sb-site-nav`, `sb-language-switch`, `sb-pagination`: the filled word is a tile 36 px high in its 48 px target, with
+  the inner radius and more room at its sides. „Start“ and „DE“ looked like an egg. No „/“ between the languages.
+- `sb-progress__steps`: two to four steps show their numbers in the short form. Under a head (`sb-progress__head`) the
+  line below the bar names the step only, without „Schritt n von m“ a second time. A list that starts with
+  `data-sb-fit="short"` (React `Steps` from five steps on) takes the long form at once where the words fit.
+- `sb-segmented` with `sb-fit.js`: in a place only as wide as its content it no longer turns into a select.
+- `sb-list-header` in a card, a dialog or a sheet stands over the words of the rows (16 px further in before).
+- The light behind the main action stands behind it also when the page's footer follows the element around the action
+  zone (`main`), not the zone itself. From 640 px on a `sb-container` with the main action does not cut its light.
+
 ## v5.0.0
 
 A major release. First step (2026-12-22): the parts no product used and the bridges for binaries compiled earlier are

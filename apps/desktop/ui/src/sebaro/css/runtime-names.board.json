@@ -23,6 +23,7 @@
       ],
       "attributes": [
         "aria-disabled",
+        "aria-hidden",
         "class",
         "data-sb-motion",
         "hidden",

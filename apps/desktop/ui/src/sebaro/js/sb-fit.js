@@ -144,9 +144,13 @@
   function segNeedsSelect(fs, parts, narrower) {
     // the width the control gets when it fills its place: a control drawn as wide as its words (in a cell that does
     // not stretch it) grows with its choice and never needs the select while its place has room
-    var was = fs.style.inlineSize;
+    var was = fs.style.inlineSize, form = fs.getAttribute("data-sb-fit");
     fs.style.inlineSize = "100%";
+    // a place only as wide as its content (a cell of a flex row) gives the control the room its words ask for: every
+    // option as the chosen one while it is measured (sebaro.css), or a longer choice would look too wide for its place
+    fs.setAttribute("data-sb-fit", "measure");
     var n = parts.radios.length, w = fs.clientWidth;
+    if (form === null) fs.removeAttribute("data-sb-fit"); else fs.setAttribute("data-sb-fit", form);
     fs.style.inlineSize = was;
     var faces = parts.radios.map(function (r) { return r.parentElement.querySelector(".sb-segmented__face"); });
     if (!w || !faces[0]) return null;
@@ -240,6 +244,7 @@
   }
 
   // ------------------------------------------------------------------ 2 steps
+  var measured = new WeakSet();   // the steps whose form this script chose
   function stepWord(li) {
     var w = li.querySelector(":scope > .sb-progress__word");
     if (w) return w;
@@ -257,8 +262,10 @@
     var spans = steps.map(stepWord);
     if (steps.length >= 5) ol.setAttribute("data-sb-long", ""); else ol.removeAttribute("data-sb-long");
     var now = ol.getAttribute("data-sb-fit") === "short";
+    var held = now && measured.has(ol);   // „short“ written by a framework before the first measure is no form to hold on to
+    measured.add(ol);
     var cs0 = getComputedStyle(steps[0]);
-    var col = steps[0].clientWidth - px(cs0.paddingInlineStart) - px(cs0.paddingInlineEnd) - hyst(now);
+    var col = steps[0].clientWidth - px(cs0.paddingInlineStart) - px(cs0.paddingInlineEnd) - hyst(held);
     var weight = titleWeight();
     // D176 (3), as SbSteps (D175 (1)): every word whole, never hyphenated, and a done step's check counted as the
     // step draws it: beside the words while they fit beside it on one line, else on a line of its own above them (the
@@ -287,7 +294,9 @@
         ol.insertAdjacentElement("afterend", line);
       }
       var text = shown && shown.querySelector(".sb-progress__word") ? words(shown.querySelector(".sb-progress__word")) : "";
-      if (steps.length >= 5 && shown) {
+      // the head of these steps may say „Schritt 3 von 7“ already
+      var own = ol.previousElementSibling;
+      if (steps.length >= 5 && shown && !(own && own.classList.contains("sb-progress__head"))) {
         var lang = (ol.closest("[lang]") || document.documentElement).lang || "de";
         var stepOf = ol.getAttribute("data-sb-step-of") || (/^en\b/.test(lang) ? "Step {current} of {total}" : "Schritt {current} von {total}");
         text = stepOf.replace("{current}", new Intl.NumberFormat(lang).format(steps.indexOf(shown) + 1))
@@ -945,19 +954,37 @@
 // the view, so the light of the main action stands behind the action and not behind the footer.
 (function () {
   if (!("ResizeObserver" in window)) return;
+  // the elements after the block, and after each box around it, up to its view („main“ around content and block)
+  function following(block, view) {
+    var found = [];
+    for (var box = block; box && box !== view; box = box.parentElement) {
+      for (var e = box.nextElementSibling; e; e = e.nextElementSibling) {
+        if (box === block || !/^(absolute|fixed)$/.test(getComputedStyle(e).position) &&
+          e.getBoundingClientRect().top >= box.getBoundingClientRect().bottom - 1) found.push(e);
+      }
+    }
+    return found;
+  }
+  function viewOf(block) {
+    var view = block.closest(".sb-view, .sb-app-frame__pane");
+    return view && view.classList.contains("sb-view") ? view : null;
+  }
   function measure(block) {
-    var after = 0;
-    for (var e = block.nextElementSibling; e; e = e.nextElementSibling) after += e.getBoundingClientRect().height;
-    var view = block.parentElement;
+    var after = 0, view = viewOf(block);
     if (!view) return;
+    following(block, view).forEach(function (e) { after += e.getBoundingClientRect().height; });
     if (after > 0) view.style.setProperty("--sb-after-action", after + "px");
     else view.style.removeProperty("--sb-after-action");
   }
   var sizes = new ResizeObserver(all);
   var watched = [];
-  function all() { document.querySelectorAll(".sb-view > .sb-bottom-block").forEach(measure); }
+  function all() { document.querySelectorAll(".sb-view .sb-bottom-block").forEach(measure); }
   function find() {
-    var found = Array.prototype.slice.call(document.querySelectorAll(".sb-view > .sb-bottom-block ~ *"));
+    var found = [];
+    document.querySelectorAll(".sb-view .sb-bottom-block").forEach(function (block) {
+      var view = viewOf(block);
+      if (view) found = found.concat(following(block, view));
+    });
     watched.forEach(function (e) { if (found.indexOf(e) < 0) sizes.unobserve(e); });
     found.forEach(function (e) { if (watched.indexOf(e) < 0) sizes.observe(e); });
     watched = found;

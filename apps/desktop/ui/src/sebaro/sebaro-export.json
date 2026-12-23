@@ -33,14 +33,14 @@
     "editor-codemirror"
   ],
   "release": {
-    "tag": "v5.0.0",
+    "tag": "v5.0.1",
     "asset": "sebaro-desktop.tar.gz",
-    "sha256": "0a9b5c8737005c09bcb0bb5ce11c86404f1a55fa211c3344d282c9c646b877a9",
+    "sha256": "be9605757db8e01c091d25cd1219e4d5df84b7cbf49b124ba90b32a2f6a453fa",
     "updater": "update-copy.mjs 2.1.0",
     "from": "https://github.com/grundhofer/sebaro-foundry/releases"
   },
   "sebaroDesign": {
-    "commit": "29d379eb0cf9389ad751d3cdad48147c2c7883d1",
+    "commit": "af00bcceb9eaf5d98f6a518e95b722659ff78a40",
     "uncommittedChanges": false,
     "fromCommit": true
   },
@@ -123,9 +123,9 @@
     {
       "path": "css/sebaro.css",
       "source": "systems/sebaro/css/sebaro.css",
-      "sourceSha256": "cc318ea904474fbe0d6d500b67c665cbc5b2ec4a399a0792167ed57b8c30adba",
-      "sha256": "4d4f7f62243fd03bb6111feec475ad6c9eb42e7bfbed083c16e7a5a69b8ba55a",
-      "bytes": 314719,
+      "sourceSha256": "bf44c5b7479457fe98f71504086b509b3f6c983b08b7aefd6f3d576e2ea30e9b",
+      "sha256": "d7fd17aab2bcc94e0b33b2a15df7784663e0f025f36617bd0de8611811955b09",
+      "bytes": 316320,
       "transform": "the rules of the profile's core and of the copy's packs (the parts and stretches that export/profiles.json gives them) of css/sebaro.css, in their order there, without the marks"
     },
     {
@@ -435,9 +435,9 @@
     {
       "path": "js/sb-fit.js",
       "source": "systems/sebaro/demo/assets/sb-fit.js",
-      "sourceSha256": "61c0710c1443988b019f840c74f6dc8d2ba66ac8c5eb46cc562c14bc7cbd01fd",
-      "sha256": "61c0710c1443988b019f840c74f6dc8d2ba66ac8c5eb46cc562c14bc7cbd01fd",
-      "bytes": 60526
+      "sourceSha256": "5bfed711f93b0fe782a4bc4b9fab8abb26f27d9bbde33548465fe1dafd9d1d77",
+      "sha256": "5bfed711f93b0fe782a4bc4b9fab8abb26f27d9bbde33548465fe1dafd9d1d77",
+      "bytes": 62127
     },
     {
       "path": "checks/sb-colour-count.js",
@@ -710,9 +710,9 @@
     {
       "path": "CHANGES.md",
       "source": "systems/sebaro/CHANGES.md",
-      "sourceSha256": "dfa3105f64b122dba1d00752057fa8f8dd3b5c44a35e5ecac458d8af6facfd43",
-      "sha256": "dfa3105f64b122dba1d00752057fa8f8dd3b5c44a35e5ecac458d8af6facfd43",
-      "bytes": 145278
+      "sourceSha256": "1ba04adc6942e84b3aabfabdbb9fe08f0fd823a4edaa7046a170986eaf1cb4ff",
+      "sha256": "1ba04adc6942e84b3aabfabdbb9fe08f0fd823a4edaa7046a170986eaf1cb4ff",
+      "bytes": 148298
     },
     {
       "path": "LICENSE.md",
@@ -725,16 +725,16 @@
       "path": "css/runtime-names.json",
       "source": null,
       "sourceSha256": null,
-      "sha256": "347b32ba1a91eb06b189cb8bed12a4267ed985758afaf3b055665e86493d2d41",
-      "bytes": 6454,
+      "sha256": "c761dafcf88fdd4d8452740635aa0988521fba482d5aaa5984dc570c256beab5",
+      "bytes": 6556,
       "transform": "generated: the names that exist only at run time (what the scripts of the core set and the state names of its rules), for cutting the stylesheet"
     },
     {
       "path": "css/runtime-names.board.json",
       "source": null,
       "sourceSha256": null,
-      "sha256": "feb67dbe1dcfcae2dfae11e61a446a7721d105e3b1cf1ea81f77159456e6a204",
-      "bytes": 2885,
+      "sha256": "13e79d1bffcf4df5f47285aa17379af4825b585f64b8a8893e737d37362fa68a",
+      "bytes": 2908,
       "pack": "board",
       "transform": "generated: the names that exist only at run time (what the scripts of the pack board set and the state names of its rules), for cutting the stylesheet"
     },
@@ -751,7 +751,7 @@
       "path": "README.md",
       "source": null,
       "sourceSha256": null,
-      "sha256": "6c98550c9fe14e1560d22d9b0a3e61554eb59c04ec2872b19a8e658372ade077",
+      "sha256": "fea28a3b8126e71721aa77a5be726ce53b01a69d397557c0d65a47fb93d6e3f4",
       "bytes": 63527,
       "transform": "generated"
     }
@@ -762,10 +762,10 @@
     "files": [
       {
         "path": "css/sebaro.css",
-        "bytes": 314719,
-        "gzipBytes": 72769,
-        "minifiedBytes": 188485,
-        "minifiedGzipBytes": 26890
+        "bytes": 316320,
+        "gzipBytes": 73190,
+        "minifiedBytes": 189261,
+        "minifiedGzipBytes": 26972
       },
       {
         "path": "tokens.css",
