@@ -513,7 +513,7 @@ pub fn trash(path: &Path) -> CoreResult<()> {
 /// to the Trash: `NsFileManager` through the `trash` crate does not say where
 /// a file landed there, and reading the Trash needs a permission novalis does
 /// not ask for. On APFS `std::fs::copy` clones, so the size costs nothing;
-/// the times and extended attributes come along. A dataless file is refused
+/// on macOS the times and extended attributes come along. A dataless file is refused
 /// like in [`trash`].
 pub fn keep_copy(path: &Path, dir: &Path) -> CoreResult<PathBuf> {
     if stat(path)?.cloud_only {
@@ -905,12 +905,15 @@ mod tests {
         let note = vault.join("a/Note.md");
         std::fs::create_dir_all(vault.join("a")).unwrap();
         std::fs::write(&note, b"one\r\ntwo\xff").unwrap();
+        #[cfg(target_os = "macos")]
         let before = std::fs::metadata(&note).unwrap().modified().unwrap();
 
         let copy = keep_copy(&note, &kept).unwrap();
         std::fs::remove_dir_all(vault.join("a")).unwrap();
         put_back(&copy, &note).unwrap();
         assert_eq!(std::fs::read(&note).unwrap(), b"one\r\ntwo\xff");
+        // `std::fs::copy` carries the times on macOS alone; Linux is only CI.
+        #[cfg(target_os = "macos")]
         assert_eq!(
             std::fs::metadata(&note).unwrap().modified().unwrap(),
             before
