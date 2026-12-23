@@ -35,12 +35,12 @@
   "release": {
     "tag": "v5.0.0",
     "asset": "sebaro-desktop.tar.gz",
-    "sha256": "46ff9dae91e53fc6ee0ccbf087426225af2388cdcad057e5b1709c70c7999a66",
+    "sha256": "0a9b5c8737005c09bcb0bb5ce11c86404f1a55fa211c3344d282c9c646b877a9",
     "updater": "update-copy.mjs 2.1.0",
-    "from": "a local folder"
+    "from": "https://github.com/grundhofer/sebaro-foundry/releases"
   },
   "sebaroDesign": {
-    "commit": "d22369c1c5ec878839bbcd28b31ed83478695593",
+    "commit": "29d379eb0cf9389ad751d3cdad48147c2c7883d1",
     "uncommittedChanges": false,
     "fromCommit": true
   },
@@ -710,9 +710,9 @@
     {
       "path": "CHANGES.md",
       "source": "systems/sebaro/CHANGES.md",
-      "sourceSha256": "cb27f19c0acfc77930a7ca7d4312331d4729617616db84b401f09cbc29c725e9",
-      "sha256": "cb27f19c0acfc77930a7ca7d4312331d4729617616db84b401f09cbc29c725e9",
-      "bytes": 144914
+      "sourceSha256": "dfa3105f64b122dba1d00752057fa8f8dd3b5c44a35e5ecac458d8af6facfd43",
+      "sha256": "dfa3105f64b122dba1d00752057fa8f8dd3b5c44a35e5ecac458d8af6facfd43",
+      "bytes": 145278
     },
     {
       "path": "LICENSE.md",

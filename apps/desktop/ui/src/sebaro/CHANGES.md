@@ -125,6 +125,10 @@ parts come with the copy; what a product changes in its own code:
 - **A title of several lines** in the top bar keeps 8 dp to the top and bottom.
 - **The recorder's delete key** says "Delete" without dots: it deletes at once, with "Undo".
 - **A secondary action that stands alone in a wide window** is as wide as its words, at most half the window.
+- **A locked chosen row keeps its check**: `SbCheckRow(checked = true, enabled = false)` showed an empty box in light. A
+  product that calls Material's `Checkbox` itself with `enabled` passes it on: `SbControlColors.checkbox(enabled)`.
+- **A field's help beside its counter** keeps its words whole at large text: the counter goes below when a word has no
+  room.
 - **Small pictures keep their corners**: a page in the camera's strip and a narrow picture tile round at most a quarter
   of their shorter side.
 - **A long question fades into its own card**, no longer into the page's ground.
