@@ -274,14 +274,67 @@ button {
   container: nv-tree / inline-size;
 }
 
+/* The name has the room (ADR-0060). sebaro's filled row stands 8 px inside
+   the pane at each end and its icon is 24 px; the row's own padding gives
+   that back and the icon is the sprite's 20 px, so a name starts and
+   ends within 4 px of the pane's old rows (docs/sebaro-luecken.md Z19). */
+.nv-tree .sb-tree__row {
+  padding-inline: calc(
+      var(--sb-space-2) - var(--sb-border-width-strong) - var(--sb-space-1) + var(--sb-space-4) *
+        var(--sb-tree-indent) + var(--sb-row-lead, 0px)
+    )
+    var(--sb-space-2);
+}
+
+.nv-tree .sb-row__icon {
+  inline-size: var(--sb-size-icon-sm);
+  block-size: var(--sb-size-icon-sm);
+}
+
+/* A status under the name starts where the name does: sebaro.css counts its
+   24 px icon in that indent. */
+.nv-tree .sb-tree__row[data-sb-truncate] > .sb-row__meta:has(> .sb-status) {
+  margin-inline-start: calc(var(--sb-size-icon-sm) - var(--sb-size-icon-md));
+}
+
+/* Sorted by name, the day or „Board“ gives way before the name is cut: the
+   row may wrap, the name takes at most the first line, and what does not fit
+   beside it falls to a second one, which the row's height never shows. It
+   stays in the row's text and its `title`. Sorted by day, the day stays. A
+   status is no day and keeps sebaro's own rule. */
+.nv-tree[data-nv-sort="name"] .sb-tree__row:has(> .sb-row__meta):not(:has(.sb-status)) {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  row-gap: var(--sb-space-16);
+  block-size: var(--sb-size-control-sm);
+  overflow: hidden;
+}
+
+.nv-tree[data-nv-sort="name"] .sb-tree__row:not(:has(.sb-status)) > .sb-row__name {
+  max-inline-size: calc(
+    100% - var(--sb-size-target-pointer) + var(--sb-space-1) - var(--sb-size-icon-sm) - 2 * var(--sb-space-2)
+  );
+}
+
+/* The name keeps the room of its heavier word, so the day does not come or
+   go when the row becomes the current place. */
+.nv-tree .sb-row__name::after {
+  content: attr(data-nv-word) / "";
+  display: block;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--sb-type-body-strong-weight);
+}
+
 /* Rows stay one line (ADR-0051 #24), and a day in `sb-row__meta` never
    shrinks: at large text in a narrow sidebar the day or „Board“ would leave
-   the name one letter. Below 12rem of tree (never at 100 %, where the
-   sidebar is at least 200 px) the day goes; it stands in the row's `title`,
+   the name one letter. Below 11rem of tree (never at 100 %, where the
+   sidebar is at least 200 px and the tree 184 px) the day goes; it stands in the row's `title`,
    the board keeps its icon. A status stays and, where it does not fit,
    sebaro.css puts it under the name (D108 (1); docs/sebaro-luecken.md G
    „Baumzeile mit Status und Datum“). */
-@container nv-tree (max-width: 12rem) {
+@container nv-tree (max-width: 11rem) {
   .sb-tree__row > .sb-row__meta:not(:has(.sb-status)) {
     display: none;
   }

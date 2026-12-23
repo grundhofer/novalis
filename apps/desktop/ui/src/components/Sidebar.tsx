@@ -636,6 +636,8 @@ export default function Sidebar() {
 
         <div
           className="nv-tree"
+          // By name, the day gives way to a long name (styles/app.css).
+          data-nv-sort={treeSort}
           ref={tree}
           onDragOver={(event) => {
             // A row that is not a target lets the event through; refusing it
@@ -811,7 +813,9 @@ export default function Sidebar() {
                         size={20}
                         className="sb-row__icon"
                       />
-                      <span className="sb-row__name">{entry.name}</span>
+                      <span className="sb-row__name" data-nv-word={entry.name}>
+                        {entry.name}
+                      </span>
                       <RowMeta row={row} />
                     </div>
                   </li>
@@ -837,8 +841,8 @@ function dayOf(entry: TreeRow["entry"], t: (key: string) => string): string | nu
 
 /**
  * The row's tooltip: the full name, and the day a note changed. The meta
- * does not always show it: a status takes its place, and at large text in a
- * narrow sidebar the meta drops it (styles/app.css). A board's „Board“ is no
+ * does not always show it: a status takes its place, and it gives way to a
+ * long name and to large text in a narrow sidebar (styles/app.css). A board's „Board“ is no
  * day; its icon says it.
  */
 function rowTitle(row: TreeRow, t: TFunction): string {

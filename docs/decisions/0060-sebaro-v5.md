@@ -15,6 +15,7 @@ sebaro's version 5 is a new look: one blue, tiles on one ground instead of lines
   - A file: what is typed is saved first; a text that cannot be saved keeps its file. Before the file goes to the macOS Trash as before (D8), a copy goes to `undo/` in the app's data folder. „Rückgängig“ moves the copy back to the file's place, never over a file that has the name since; the one in the Trash stays there. One copy at most: the next one replaces it, start and exit remove it. When no copy can be made, the toast says that the way back is the Trash.
   - A card: `Restore` clears its tombstone (ADR-0006). No format changes.
 - **Formats at a selection.** Bold, Italic, Link, Code and Quote stand in a small bar at the marked words too (`editor/selectionTools.ts`, CodeMirror's own tooltip), running the tool row's commands. The row above the text stays the full set. Bold and Italic are their letter there: F and K, in English B and I.
+- **Tree rows.** The name has the room: sorted by name, the day or „Board“ goes as soon as the name would be cut, and stands in the row's tooltip. Sorted by day, it stays.
 - **Start.** The window opens on the plain ground of the stored appearance with the app icon on it. `start_ended` is gone, `trash_undo` is new: 29 commands, as before.
 
 No new dependency, no outbound connection, no change to the file formats, the vault or the CLI.
@@ -31,7 +32,11 @@ No new dependency, no outbound connection, no change to the file formats, the va
 - After „Rückgängig“ a second copy of the file lies in the macOS Trash.
 - The stage and its light are novalis's own CSS; the gap is recorded in `docs/sebaro-luecken.md` (Z19).
 
-**Owner approval:** 2026-12-23 — „fang mit den übrigen apps an und vergiss die icons nicht“, for the look as a whole. The exchange of `tone` for `light` and the copy in `undo/` follow from it and were not asked about one by one.
+**Owner approval:** 2026-12-23 — „fang mit den übrigen apps an und vergiss die icons nicht“, for the look as a whole.
+
+2026-12-22 — asked among four decisions „Wann fragt die App vor dem Löschen?“ (recommended: a single thing at once with „Rückgängig“, a question for several entries, a folder that holds something, all data) and „Farbton ‚Warm‘ streichen?“ (recommended: yes): „ich geh hier mit all deinen empfehlungen mit zu den vier entscheidngen“.
+
+Not asked about one by one: the switch „Licht am Hauptknopf“ (`light`) and the copy in `undo/` as the way „Rückgängig“ works.
 
 ## Sources
 

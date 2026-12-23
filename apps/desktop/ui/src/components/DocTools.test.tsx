@@ -334,7 +334,8 @@ describe("DocTools", () => {
 describe("the tool row's CSS", () => {
   it("leaves the preview switch sebaro's compact 32 px, and keeps the room of its pressed word", () => {
     expect(appCss).not.toContain(".nv-doc-tools > .sb-secondary-action--compact {");
-    expect(appCss).not.toContain("--sb-size-target-pointer");
+    // No target of its own in any rule of the row (the tree's twist has one).
+    expect(appCss).not.toMatch(/\.nv-doc-tools[^{}]*\{[^}]*--sb-size-target-pointer/);
     expect(appCss).toContain(".nv-doc-tools__word::after {");
   });
 
