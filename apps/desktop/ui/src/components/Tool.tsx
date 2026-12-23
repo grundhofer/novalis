@@ -26,7 +26,9 @@ import Keys from "./Keys";
  * the same chord, disabled state and tooltip. Its word
  * is its name, so what it shows is what a screen reader and voice control
  * call it (WCAG 2.5.3); where the word is short for the name („H1“ for
- * „Überschrift 1“) the tooltip's name is not hidden and says the rest.
+ * „Überschrift 1“) the tooltip's name is not hidden and says the rest. A
+ * letter the name starts with („F“ for „Fett“) shows its own `look` and is
+ * named by `label`.
  *
  * The title bar's sidebar tool is written out in TitleBar.tsx with the same
  * markup (it also needs `aria-expanded` / `aria-controls`).
@@ -35,6 +37,7 @@ export default function Tool({
   id,
   icon,
   word,
+  look,
   label,
   command,
   pressed,
@@ -49,15 +52,16 @@ export default function Tool({
   pressed?: boolean;
   disabled?: boolean;
   onClick: () => void;
-} & ({ icon: IconName; word?: never } | { word: string; icon?: never })) {
+} & ({ icon: IconName; word?: never; look?: never } | { word: string; look?: "bold" | "italic"; icon?: never })) {
   const chord = command ? bindingFor(command)?.chord : undefined;
   const tip = `tip-${id}`;
   return (
     <>
       <button
-        className={icon ? "sb-icon-button sb-icon-button--compact" : "sb-text-action sb-text-action--compact"}
+        className={icon ? "sb-icon-button sb-icon-button--compact" : "sb-text-action sb-text-action--compact nv-word-tool"}
+        data-nv-look={look}
         type="button"
-        aria-label={icon ? label : undefined}
+        aria-label={icon || look ? label : undefined}
         aria-pressed={pressed}
         aria-keyshortcuts={chord ? ariaKeyshortcutsOf(chord) : undefined}
         data-sb-own-shortcut={chord && isOwnChord(chord) ? "" : undefined}
@@ -68,7 +72,7 @@ export default function Tool({
         {icon ? <Icon name={icon} size={20} /> : word}
       </button>
       <span className="sb-tooltip" role="tooltip" id={tip} popover="manual">
-        <span aria-hidden={icon || word === label ? "true" : undefined}>{label}</span>
+        <span aria-hidden={icon || look || word === label ? "true" : undefined}>{label}</span>
         {chord && <Keys chord={chord} />}
       </span>
     </>

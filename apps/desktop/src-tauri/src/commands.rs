@@ -33,14 +33,14 @@ use novalis_core::vault::path::{
 use novalis_core::vault::walk::walk_files;
 use novalis_core::{CoreError, PathReason};
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::dto::*;
 use crate::error::{IpcError, IpcResult};
 use crate::file_types::Kind;
 use crate::i18n::{resolve_locale, Catalog};
-use crate::state::{AppState, BoardRead, MenuShape};
+use crate::state::{AppState, BoardRead, MenuShape, Trashed};
 use crate::{cache, file_types, menu, opening, watcher};
 
 /// Hits are posted in groups: a 10k-note vault otherwise sends 10k messages
@@ -265,7 +265,7 @@ fn refresh_menu(
     let shape = MenuShape {
         language: settings.language,
         appearance: settings.appearance,
-        tone: settings.tone,
+        light: settings.light,
         spellcheck: settings.spellcheck,
         reduce_motion: settings.reduce_motion,
         sidebar_visible,
@@ -799,15 +799,39 @@ pub async fn rename(
 
 /// Move to the Trash with `NsFileManager` (no prompt, no entitlement — the
 /// §4.5 decision). A cloud-only file is refused rather than materialized.
+///
+/// A file and an empty folder go at once and can come back with
+/// [`trash_undo`] (ADR-0060). A folder that holds anything, hidden files
+/// included, goes only when `confirmed`; without it nothing moves and the
+/// answer is `needsConfirm`.
 #[tauri::command]
 #[specta::specta]
-pub async fn trash(state: State<'_, AppState>, path: String) -> IpcResult<()> {
+pub async fn trash(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+    confirmed: bool,
+) -> IpcResult<TrashDto> {
     // Outside the vault only a granted file: the conflict copy a reload or
     // "keep mine" discards (ADR-0047).
     let place = place_of(&state, &path)?;
     let own = state.own_writes.clone();
     blocking(move || {
         let (abs, rel) = place.resolve(&path)?;
+        let state = app.state::<AppState>();
+        let dir = std::fs::symlink_metadata(&abs).is_ok_and(|m| m.is_dir());
+        let empty = dir && is_empty_folder(&abs);
+        if dir && !empty && !confirmed {
+            return Ok(TrashDto::NeedsConfirm);
+        }
+        // The copy before the move. Without one (a full disk) the file still
+        // goes to the Trash, and the answer says there is no way back here.
+        state.forget_trashed();
+        let undo = if dir {
+            empty.then_some(None)
+        } else {
+            fs::keep_copy(&abs, &state.undo_dir()).ok().map(Some)
+        };
         // Checklist B9, 2026-09-17: a dataless note on Drive left the vault
         // once although the core refuses one. Until that run is explained the
         // dev build says what it saw and what it did, on stderr, where
@@ -817,11 +841,61 @@ pub async fn trash(state: State<'_, AppState>, path: String) -> IpcResult<()> {
         let outcome = fs::trash(&abs);
         #[cfg(debug_assertions)]
         eprintln!("trash {rel}: cloud_only={seen:?} -> {outcome:?}");
-        outcome?;
+        if let Err(e) = outcome {
+            state.forget_trashed();
+            return Err(e.into());
+        }
         own.lock().unwrap_or_else(|e| e.into_inner()).forget(&rel);
-        Ok(())
+        let undoable = undo.is_some();
+        *state.trashed_lock() = undo.map(|copy| Trashed { path: abs, copy });
+        Ok(TrashDto::Trashed { undo: undoable })
     })
     .await
+}
+
+/// Nothing in it but what macOS leaves there by itself.
+fn is_empty_folder(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|entries| {
+        entries
+            .into_iter()
+            .all(|e| e.is_ok_and(|e| e.file_name() == ".DS_Store"))
+    })
+}
+
+/// „Rückgängig“ after [`trash`] (ADR-0060): the file, or the empty folder,
+/// is where it was again. Only the last one, and never over something that
+/// has taken its place since (`already_exists`). What lies in the Trash
+/// stays there.
+#[tauri::command]
+#[specta::specta]
+pub async fn trash_undo(app: AppHandle, path: String) -> IpcResult<()> {
+    let place = place_of(&app.state::<AppState>(), &path)?;
+    blocking(move || {
+        let (abs, _) = place.resolve(&path)?;
+        put_back_trashed(&app.state::<AppState>(), &abs)
+    })
+    .await
+}
+
+fn put_back_trashed(state: &AppState, abs: &Path) -> IpcResult<()> {
+    let mut last = state.trashed_lock();
+    let Some(trashed) = last.as_ref().filter(|t| t.path == abs) else {
+        return Err(CoreError::NotFound {
+            path: abs.to_string_lossy().into_owned(),
+        }
+        .into());
+    };
+    match &trashed.copy {
+        Some(copy) => fs::put_back(copy, abs)?,
+        None => {
+            if let Some(parent) = abs.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| CoreError::from_io(parent, e))?;
+            }
+            std::fs::create_dir(abs).map_err(|e| CoreError::from_io(abs, e))?;
+        }
+    }
+    last.take();
+    Ok(())
 }
 
 /// Hand something to macOS's own opener, `/usr/bin/open` — no plugin, and
@@ -1332,6 +1406,9 @@ pub async fn card_write(
                 None,
             )?,
             CardOpDto::Remove { id } => boards::remove_card(&root, &slug, &id)?,
+            CardOpDto::Restore { id } => {
+                boards::update_card(&root, &slug, &id, &CardChange::Restore, None)?
+            }
             CardOpDto::MoveToBoard { id, board } => {
                 boards::move_card_to_board(&root, &slug, &id, &normalize_rel(&board)?)?
             }
@@ -1373,14 +1450,13 @@ pub async fn settings_set(
         patch.apply(settings);
     })?;
     let spellcheck_before = before.spellcheck;
-    let look_before = (before.appearance, before.tone);
     if settings.spellcheck != spellcheck_before {
         crate::spelling::seed(settings.spellcheck);
     }
     // The window's own mode and its ground follow the new choice (DSK-14,
     // ADR-0051 #22). The mode first: for `system` the ground asks the window
     // which mode it shows.
-    if (settings.appearance, settings.tone) != look_before {
+    if settings.appearance != before.appearance {
         for window in app.webview_windows().values() {
             let _ = window.set_theme(crate::window::native_theme(settings.appearance));
             crate::window::paint_ground(window, &settings);
@@ -1428,16 +1504,6 @@ pub async fn state_save(
     written
 }
 
-/// The start is over in the page (`sb-start-done`, ADR-0052): the window
-/// leaves the start's ground, novalis's tile colour, for the ground of the
-/// stored choice, which a resize shows at the window's edge from now on.
-#[tauri::command]
-#[specta::specta]
-pub async fn start_ended(window: WebviewWindow, state: State<'_, AppState>) -> IpcResult<()> {
-    crate::window::paint_ground(&window, &state.settings());
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
 
@@ -1467,6 +1533,56 @@ mod tests {
         assert_eq!(rel, key);
         assert!(link_is_link);
         assert_eq!(real, "new\n");
+    }
+
+    // ADR-0060: „Rückgängig“ puts the kept copy back, only the last one, never
+    // over a file that has the name now; a start or the exit forgets it. The
+    // move to the Trash itself is the core's (`fs::trash`), not run here.
+    #[test]
+    fn the_last_trashed_file_can_be_put_back_once() {
+        let dir = std::env::temp_dir().join(format!("novalis-undo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let vault = dir.join("vault");
+        std::fs::create_dir_all(&vault).unwrap();
+        let state = super::AppState::new(
+            dir.join("config"),
+            novalis_core::settings::Settings::default(),
+        );
+        let note = vault.join("a.md");
+        let trashed = |text: &str| {
+            std::fs::write(&note, text).unwrap();
+            let copy = super::fs::keep_copy(&note, &state.undo_dir()).unwrap();
+            std::fs::remove_file(&note).unwrap();
+            *state.trashed_lock() = Some(super::Trashed {
+                path: note.clone(),
+                copy: Some(copy),
+            });
+        };
+
+        trashed("one\n");
+        assert!(super::put_back_trashed(&state, &vault.join("b.md")).is_err());
+        super::put_back_trashed(&state, &note).unwrap();
+        assert_eq!(std::fs::read_to_string(&note).unwrap(), "one\n");
+        assert!(super::put_back_trashed(&state, &note).is_err(), "once");
+
+        trashed("two\n");
+        std::fs::write(&note, "new\n").unwrap();
+        assert!(super::put_back_trashed(&state, &note).is_err());
+        assert_eq!(std::fs::read_to_string(&note).unwrap(), "new\n");
+
+        state.forget_trashed();
+        assert!(!state.undo_dir().exists());
+        assert!(super::put_back_trashed(&state, &note).is_err());
+
+        // A folder is empty with what macOS leaves in it, not with a hidden
+        // file of someone's.
+        let folder = vault.join("folder");
+        std::fs::create_dir(&folder).unwrap();
+        std::fs::write(folder.join(".DS_Store"), "").unwrap();
+        assert!(super::is_empty_folder(&folder));
+        std::fs::write(folder.join(".draft"), "").unwrap();
+        assert!(!super::is_empty_folder(&folder));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // ADR-0044: only web and mail links reach `open`, and never as an option.

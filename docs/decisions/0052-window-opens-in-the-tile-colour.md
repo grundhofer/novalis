@@ -1,6 +1,6 @@
 # 0052 — The window opens in novalis's tile colour
 
-**Status:** accepted · **Date:** 2026-11-14 · **Decider:** Sebastian Grundhöfer
+**Status:** superseded by ADR-0060 (2026-12-23) · **Date:** 2026-11-14 · **Decider:** Sebastian Grundhöfer
 
 ## Context
 

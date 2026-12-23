@@ -100,7 +100,7 @@ describe("Banner", () => {
     expect(keepBoth).toHaveBeenCalledWith("a.md");
   });
 
-  it("asks after a sync replaced or a file vanished in the same callout, no lime among the actions", () => {
+  it("asks after a sync replaced or a file vanished in the same callout, no primary action among them", () => {
     const sync = show({ kind: "replacedBySync" });
     expect(sync.container.querySelector(".sb-callout--warning")?.getAttribute("role")).toBe("alert");
     expect(sync.container.querySelector(".sb-callout__text")).toBeNull();

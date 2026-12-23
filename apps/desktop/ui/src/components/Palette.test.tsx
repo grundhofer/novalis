@@ -138,15 +138,14 @@ describe("Palette", () => {
     expect(dispatchCommand).toHaveBeenCalledWith("settings.reduceMotion", "palette");
   });
 
-  // ADR-0051: the sixth, „Farbton: Kühl · Warm“, one entry per value.
-  it("offers the tone", () => {
+  // ADR-0060: the sixth, the light behind the main action.
+  it("offers the light", () => {
     render(<Palette mode="palette" />);
     const input = screen.getByPlaceholderText("palette.placeholder");
 
-    expect(screen.getByText("palette.cmd.tone:settings.tone.cool")).toBeTruthy();
-    fireEvent.change(input, { target: { value: "settings.tone.warm" } });
+    fireEvent.change(input, { target: { value: "menu.view.light" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(dispatchCommand).toHaveBeenCalledWith("settings.tone.warm", "palette");
+    expect(dispatchCommand).toHaveBeenCalledWith("settings.light", "palette");
   });
 
   // ADR-0051 #1: „Einstellungen …“ opens the settings view.

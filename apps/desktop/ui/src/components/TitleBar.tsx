@@ -24,14 +24,12 @@ import Keys from "./Keys";
  * sebaro.css leaves them 80 px under `html[data-sb-platform="mac"]` (set by
  * the shell before the first paint; kept in px by styles/app.css, so 200 %
  * text does not widen it) unless `data-sb-fullscreen` is set. The whole
- * bar drags the window (`deep`: every child but a control); its 2 px ink
- * line below is the layer line (EBE-01).
+ * bar drags the window (`deep`: every child but a control).
  *
  * The tile is `sebaro-product/sign/tile.svg`, made by the export's product
  * kit from `sebaro.product.json`, inlined unchanged
  * (ZEI-07): the one place the product colour appears (D65). The name stands
- * beside it, so it is `aria-hidden`. It is where the start tile lands
- * (`data-sb-start-target`, lib/start.ts).
+ * beside it, so it is `aria-hidden`.
  *
  * The path is text, not a navigation (spec/02 §4.17, docs/sebaro-luecken.md
  * „Titelleiste“): the places with `chevron-right--16` between them, the
@@ -92,7 +90,6 @@ export default function TitleBar() {
       <span
         className="sb-sign-tile sb-sign-tile--32"
         aria-hidden="true"
-        data-sb-start-target=""
         dangerouslySetInnerHTML={{ __html: tile }}
       />
       <p className="sb-window__name">{t("app.name")}</p>

@@ -20,8 +20,8 @@ describe("moving through the areas", () => {
         <div class="body">
           <nav class="sb-side-nav sb-window__sidebar" id="sidebar"><button id="new-note">New</button><div id="tree" role="tree" tabindex="0"></div></nav>
           <main class="main"><button id="preview" disabled>Preview</button><div id="text" contenteditable="true" tabindex="-1"></div></main>
+          <div class="nv-stage"><div class="sb-bottom-block"><div class="sb-primary-action-bar"><button id="primary">New Note</button></div></div></div>
         </div>
-        <div class="sb-bottom-block"><div class="sb-primary-action-bar"><button id="primary">New Note</button></div></div>
       </div>
       <input id="outside" />`;
     useUi.setState({ overlay: { kind: "none" }, prompt: null });

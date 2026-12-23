@@ -6,10 +6,10 @@ import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
  * reader can go; the one it is in is the current place.
  *
  * sebaro's contents over a reader (`nav.sb-toc.sb-toc--overlay`, spec/02
- * §4.5, D102 (34)): `sb-toc` rows on the overlay surface of `sb-menu` (the
- * 2 px ink line, radius 12, no shadow; EBE-07), window rows of 32 px; the
+ * §4.5, D102 (34)): `sb-toc` rows on the overlay surface of `sb-menu` (it
+ * floats, so it has the soft shadow; ADR-0060), window rows of 32 px; the
  * current row carries `aria-current="location"`, which sebaro.css draws as
- * the 3 px place line with the link colour and the title weight (NAV-01). A
+ * the filled current place in the title weight (NAV-01). A
  * title wraps instead of ending in „…“ (ADR-0051 #24, ZUG-09); a nested
  * entry is indented by its depth. It hangs under the bar (styles/viewer.css),
  * not as a `[popover]`, and keeps its own keys: the focus stays at the

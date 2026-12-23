@@ -53,6 +53,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::create_folder,
             commands::rename,
             commands::trash,
+            commands::trash_undo,
             commands::system_open,
             commands::context_menu,
             commands::search,
@@ -65,7 +66,6 @@ fn specta_builder() -> Builder<tauri::Wry> {
             commands::card_write,
             commands::settings_set,
             commands::state_save,
-            commands::start_ended,
         ])
         .events(collect_events![
             FsBatch,
@@ -127,11 +127,12 @@ pub fn run() {
             spelling::seed(settings.spellcheck);
             // The look before the page paints (DSK-14, ADR-0051 #22): the
             // stored choice for theme-init.js and the window's own mode. The
-            // ground is the start's, novalis's tile colour (ADR-0052), until
-            // the page says the start is over (`start_ended`), which gives
-            // the window the stored one.
+            // ground is that mode's, which sebaro's start stands on too
+            // (ADR-0052, ADR-0060); for `system` the window is asked for the
+            // mode once it is there.
             let init_script = window::init_script(&settings);
-            let first_theme = window::native_theme(settings.appearance);
+            let first_look = settings.appearance;
+            let first_theme = window::native_theme(first_look);
 
             app.manage(AppState::new(config_dir, settings));
             let config = app
@@ -143,7 +144,7 @@ pub fn run() {
                 .cloned()
                 .ok_or("tauri.conf.json has no main window")?;
             let main = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
-                .background_color(window::start_ground())
+                .background_color(window::ground(window::is_dark(first_look, None)))
                 .theme(first_theme)
                 .initialization_script(init_script);
             // Review pictures at 200 % text (docs/sebaro-umbau.md §4): a debug
@@ -164,7 +165,10 @@ pub fn run() {
                 _ => main,
             };
             let main = main.build()?;
-            window::restore(&main, &app.state::<AppState>());
+            let state = app.state::<AppState>();
+            state.forget_trashed();
+            window::paint_ground(&main, &state.settings());
+            window::restore(&main, &state);
             Ok(())
         })
         // Every menu click becomes one `menu-action` event carrying a
@@ -193,7 +197,11 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("build the novalis desktop app")
         .run(|app, event| match event {
-            tauri::RunEvent::Exit => window::persist(&app.state::<AppState>()),
+            tauri::RunEvent::Exit => {
+                let state = app.state::<AppState>();
+                window::persist(&state);
+                state.forget_trashed();
+            }
             // Open With, a drop on the Dock icon, `open -a`, a `novalis://`
             // link (ADR-0045).
             #[cfg(target_os = "macos")]

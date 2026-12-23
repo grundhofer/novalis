@@ -2,10 +2,10 @@
    Every value here is a token: sebaro's `--sb-*` from the export
    (`ui/src/sebaro/tokens.css`, TEC-07, ADR-0051 #23) — no raw colour,
    font, radius or duration
-   (PLAN.md §11.5 PR checklist). The look is sebaro (ADR-0048, amending
-   ADR-0007): 2 px ink lines between layers, 3 px cobalt place lines, one lime
-   primary action at the bottom, the 45-degree cut only on destructive
-   actions, no shadows.
+   (PLAN.md §11.5 PR checklist). The look is sebaro (ADR-0048, ADR-0060):
+   tiles on one ground, no lines between the window's parts, the current
+   place filled, one lit primary action at the bottom right, a soft shadow
+   only under what floats.
 
    Reduced motion (BEW-04, spec/03 §13.1; ADR-0049): the transitions in
    novalis's stylesheets change colour or opacity only, on sebaro's duration
@@ -23,7 +23,9 @@
    went when sebaro's last-resort notice `sb-fatal` took its place (sebaro
    D108, docs/sebaro-luecken.md W). `--nv-block-size` is no value but a
    pane's measured height, which lib/blockSize.ts writes on the pane
-   (docs/sebaro-luecken.md Z12). */
+   (docs/sebaro-luecken.md Z12). `--nv-ground` and `--nv-light` are no
+   values either: the token the stage stands on, and the light behind it
+   (below). */
 
 *,
 *::before,
@@ -114,7 +116,64 @@ button {
    `sb-window__divider`, `sb-tree` rows, `sb-side-nav__item` places,
    `sb-side-nav__head`, `__scroll` and `__foot`. What stays here is what sebaro has no part for. */
 
-/* The content (the main pane or the settings view) is its own stacking
+/* The stage (ADR-0060): the content and the action zone under it, one tile
+   beside the sidebar, which runs the window's full height. sebaro's window
+   has the zone over the whole width and no ground light of its own; the
+   light and its reach are sebaro's tokens, drawn as sebaro.css draws them on
+   a `sb-view` (docs/sebaro-luecken.md „v5“). A document stands on `surface`;
+   the boards and the settings are tiles themselves and stand on `bg`. */
+.nv-stage {
+  --nv-ground: var(--sb-color-bg);
+  --nv-light: none;
+  --nv-light-end: calc(116px + var(--sb-space-2));
+  grid-column: 3;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  min-block-size: 0;
+  /* The tile's room to the window's edge; without a tile it is padding, so
+     the light has no edge there and nothing moves between the two. */
+  padding-inline-end: var(--sb-space-2);
+  border-start-start-radius: var(--sb-radius-container);
+  border-start-end-radius: var(--sb-radius-container);
+  overflow: hidden;
+  background: var(--nv-light) var(--nv-ground);
+}
+
+.nv-stage--tile {
+  --nv-ground: var(--sb-color-surface);
+  --nv-light-end: 116px;
+  margin-inline-end: var(--sb-space-2);
+  padding-inline-end: 0;
+}
+
+/* Under the action's middle: 16 px and half its 200 px from the end, 8 px
+   and half its height from the bottom. */
+.nv-stage:has(> .sb-bottom-block:not([hidden]) .sb-primary-action) {
+  --nv-light-reach: var(--sb-x-sebaro-light-ready-reach);
+  --nv-light-colour: var(--sb-color-light-ready-reach);
+  --nv-light: radial-gradient(
+      circle calc(var(--nv-light-reach) + var(--sb-x-sebaro-primary-action-height)) at calc(100% - var(--nv-light-end))
+        calc(100% - var(--sb-space-2) - var(--sb-x-sebaro-primary-action-height) / 2),
+      var(--nv-light-colour),
+      transparent
+    )
+    no-repeat;
+}
+
+.nv-stage:has(.sb-primary-action[data-sb-light="done"]) {
+  --nv-light-reach: var(--sb-x-sebaro-light-done-reach);
+  --nv-light-colour: var(--sb-color-light-done-reach);
+}
+
+:root[data-sb-light="off"] .nv-stage {
+  --nv-light: none;
+}
+
+/* The zone keeps its own row, and the content lies over it, so the action's
+   glow is behind the text and never on it. What scrolls fades out over
+   sebaro's fade height above the zone. The content is its own stacking
    context, so no layer inside it rises above the window's parts: without
    it the editor's find bar and Go to Line panel (CodeMirror's sticky
    `.cm-panels`, z-index 300) and its tooltips (500) lay over the sidebar's
@@ -122,8 +181,79 @@ button {
    (`--sb-layer-dropdown`) over the divider's pointer target (spec/02
    §4.17, EBE-01; docs/sebaro-luecken.md U „Überlagerung, Ebenen im
    Inhalt“). */
-.sb-window__body > .sb-window__content {
+.nv-stage > .sb-window__content {
+  position: relative;
+  z-index: 1;
   isolation: isolate;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.nv-stage:has(> .sb-bottom-block:not([hidden])) > .sb-window__content {
+  -webkit-mask-image: linear-gradient(to top, transparent, var(--sb-color-text) var(--sb-x-sebaro-fade-height));
+  mask-image: linear-gradient(to top, transparent, var(--sb-color-text) var(--sb-x-sebaro-fade-height));
+}
+
+/* As sebaro.css has the zone directly in the window: in the flow, without a
+   fade of its own, the toast in its padding, a ring inside its edge. */
+.nv-stage > .sb-bottom-block {
+  position: static;
+  grid-row: 2;
+}
+
+.nv-stage > .sb-bottom-block::before {
+  content: none;
+}
+
+.nv-stage > .sb-bottom-block > .sb-toast {
+  margin: var(--sb-space-2) var(--sb-space-4) 0;
+}
+
+.nv-stage > .sb-bottom-block:focus-visible {
+  outline: var(--sb-focus-ring);
+  outline-offset: calc(-1 * var(--sb-focus-width));
+}
+
+/* The title bar and the sidebar stand on the window's ground, the stage is
+   the tile: no second grey and no line between them. */
+.sb-window__titlebar,
+.sb-window__body > .sb-window__sidebar {
+  background: var(--sb-color-bg);
+}
+
+.sb-window__body > .sb-window__divider {
+  background: none;
+}
+
+.sb-window__body > .sb-window__divider:is(:hover, :active) {
+  background: var(--sb-color-border-strong);
+}
+
+/* sebaro.css fades nothing between the sidebar's foot and what scrolls
+   above it; its hairline stays. Over the content the sidebar floats. */
+@container sb-window (max-width: 721.98px) {
+  .nv-stage {
+    --nv-light-end: 116px;
+    margin-inline-end: 0;
+    padding-inline-end: 0;
+  }
+
+  .sb-window__body > .sb-window__sidebar {
+    box-shadow: var(--sb-elevation-overlay-shadow);
+  }
+}
+
+/* The text stands on the stage, with the light behind it: sebaro's editor
+   theme gives both a ground of their own. */
+.nv-stage .cm-editor,
+.nv-stage .cm-editor .cm-gutters {
+  background: none;
+}
+
+/* On the tile a hint is one step quieter, as in sebaro's cards. */
+.nv-stage--tile .sb-callout {
+  background: var(--sb-color-control-fill);
+  border-radius: var(--sb-radius-control);
 }
 
 /* The group head with its tools (`sb-side-nav__head`, `__name`, `__tools`,
@@ -176,7 +306,7 @@ button {
 
 /* A virtualized row's slot: placed by the virtualizer, as high as the row
    (`windowRowHeight`). The slot a drag marks lies over its neighbours, so
-   the cobalt line below a row is not covered by the next one. */
+   the accent line below a row is not covered by the next one. */
 .nv-tree__slot {
   position: absolute;
   inset-block-start: 0;
@@ -201,7 +331,7 @@ button {
   display: flex;
   flex: 0 0 auto;
   min-inline-size: 0;
-  background: var(--sb-color-bg);
+  padding-block-start: var(--sb-space-1);
 }
 
 /* The scroll padding keeps that start when the first tab is scrolled back
@@ -257,29 +387,29 @@ button {
 .nv-doc-head > .sb-doc-tabs::before {
   inset-inline-start: 0;
   margin-inline-end: calc(-1 * var(--sb-space-4));
-  background: linear-gradient(to right, var(--sb-color-bg), transparent);
+  background: linear-gradient(to right, var(--nv-ground), transparent);
 }
 
 .nv-doc-head > .sb-doc-tabs::after {
   inset-inline-end: 0;
   margin-inline-start: calc(-1 * var(--sb-space-4));
-  background: linear-gradient(to left, var(--sb-color-bg), transparent);
+  background: linear-gradient(to left, var(--nv-ground), transparent);
 }
 
 .nv-doc-head > .sb-doc-tabs > .sb-doc-tabs__item--pinned::after {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 100%;
-  background: linear-gradient(to right, var(--sb-color-bg), transparent);
+  background: linear-gradient(to right, var(--nv-ground), transparent);
 }
 
 .nv-doc-head > .sb-doc-tabs:dir(rtl)::before,
 .nv-doc-head > .sb-doc-tabs:dir(rtl) > .sb-doc-tabs__item--pinned::after {
-  background: linear-gradient(to left, var(--sb-color-bg), transparent);
+  background: linear-gradient(to left, var(--nv-ground), transparent);
 }
 
 .nv-doc-head > .sb-doc-tabs:dir(rtl)::after {
-  background: linear-gradient(to right, var(--sb-color-bg), transparent);
+  background: linear-gradient(to right, var(--nv-ground), transparent);
 }
 
 .nv-doc-head > .sb-doc-tabs[data-nv-more~="start"]::before,
@@ -304,6 +434,11 @@ button {
    before it (docs/sebaro-luecken.md Z4). */
 .nv-doc-head > .sb-doc-tabs > .sb-doc-tabs__item:first-child {
   margin-inline-start: var(--sb-space-4);
+}
+
+/* The pinned tab hides the ones scrolling under it with the stage's ground. */
+.nv-doc-head > .sb-doc-tabs > .sb-doc-tabs__item--pinned {
+  background: var(--nv-ground);
 }
 
 /* The board's tab carries the board icon before its name (ADR-0050); its
@@ -336,19 +471,20 @@ button {
   }
 }
 
-/* Below 722 px sebaro starts the row at the content's edge; novalis
-   follows (docs/sebaro-luecken.md H). The sentence without a current tab
+/* Below 722 px sebaro starts the row at the content's edge; the stage's
+   corner is round there, so novalis starts it in line with the tool row
+   (docs/sebaro-luecken.md H). The sentence without a current tab
    takes its padding from `.sb-window__content--flush` (NV-H5). sebaro.css
    pads every `.sb-window__content` with 16 px there, in a rule as specific
    as `--flush` and after it, so the flush content would lose its edge
    (docs/sebaro-luecken.md P). */
 @container sb-window (max-width: 721.98px) {
   .nv-doc-head > .sb-doc-tabs {
-    scroll-padding-inline-start: 0;
+    scroll-padding-inline-start: var(--sb-space-2);
   }
 
   .nv-doc-head > .sb-doc-tabs > .sb-doc-tabs__item:first-child {
-    margin-inline-start: 0;
+    margin-inline-start: var(--sb-space-2);
   }
 
   .main.sb-window__content--flush {
@@ -372,6 +508,33 @@ button {
    root font. It keeps its height in the panel's column. */
 .nv-doc-tools {
   flex: 0 0 auto;
+}
+
+/* Every row of tools stands on the stage, without a line under it. */
+.nv-stage .sb-doc-bar {
+  border: 0;
+  background: none;
+}
+
+/* A tool that is a letter or a word acts like the icon beside it: no link's
+   line under it (Tool.tsx). Bold and italic show what they do. */
+.nv-word-tool.sb-text-action {
+  justify-content: center;
+  min-inline-size: var(--sb-size-control-sm);
+  text-decoration: none;
+}
+
+.nv-word-tool.sb-text-action:hover {
+  background: var(--sb-color-hover-fill);
+  color: var(--sb-color-text);
+}
+
+.nv-word-tool[data-nv-look="bold"] {
+  font-weight: var(--sb-type-title-weight);
+}
+
+.nv-word-tool[data-nv-look="italic"] {
+  font-style: italic;
 }
 
 /* A group of tools wraps as one unit, as the viewers' `.viewer-bar__group`
@@ -405,16 +568,6 @@ button {
   overflow: hidden;
   visibility: hidden;
   font-weight: var(--sb-type-title-weight);
-}
-
-/* Pressed, the switch's 3 px edge is 2 px more than the hairline it
-   replaces. At 100 % the 32 px hold them; at 200 % the word's line sets
-   the height, sebaro's switch grew from 42 to 44 px and the row and every
-   tool after it moved (ADR-0051 #74, #78, measured in WebKit). The word's
-   line gives the 2 px back, so the switch keeps its height in both states;
-   the word rises 1 px, as it does at 100 % (docs/sebaro-luecken.md Z8). */
-.nv-doc-tools > .sb-secondary-action--compact[aria-pressed="true"] {
-  line-height: calc(var(--sb-type-label-line-height) * 1em - (var(--sb-border-width-strong) - var(--sb-border-width-control)));
 }
 
 /* ---------------------------------------------------------------- editor */
@@ -477,9 +630,9 @@ button {
 
 /* ------------------------------------------------- action zone (status) */
 /* sebaro.css builds the zone (`.sb-bottom-block > .sb-primary-action-bar`,
-   spec/02 §4.17, spec/03 §12): the 2 px ink line, the counter line on a row
+   spec/02 §4.17, spec/03 §12): the counter line on a row
    of its own (`__counts`, D102 (1)), the message, the state sentence, the
-   56 px primary action at the end, the wrap that lets it grow with its text
+   primary action at the end, the wrap that lets it grow with its text
    (ZUG-09), the lower minimum of the sentences beside their glyph (NV-F3,
    NV-F7), the message's basis in rem (D102 (11)), the sentence of several
    parts with its inline warning part (D104 (35)), the error glyph on the

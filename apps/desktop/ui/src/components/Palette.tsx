@@ -112,9 +112,9 @@ const EMPTY_KEY: Record<PaletteMode, string> = {
 function checkedOf(id: string, settings: SettingsDto | null, sidebarWidth: number): boolean | undefined {
   const [, , value = ""] = id.split(".");
   if (id.startsWith("settings.appearance.")) return settings?.appearance === value;
-  if (id.startsWith("settings.tone.")) return settings?.tone === value;
   if (id.startsWith("settings.language.")) return settings?.language === value;
   if (id === "settings.spellcheck") return settings?.spellcheck ?? true;
+  if (id === "settings.light") return settings?.light ?? true;
   if (id === "settings.reduceMotion") return settings?.reduceMotion ?? false;
   if (id.startsWith("sidebar.width.") && value in SIDEBAR_WIDTH) {
     return sidebarWidth === SIDEBAR_WIDTH[value as keyof typeof SIDEBAR_WIDTH];

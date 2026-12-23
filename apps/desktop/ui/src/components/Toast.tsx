@@ -5,9 +5,9 @@ import { report, useUi } from "../stores/ui";
 import { withFileNames } from "./FileName";
 
 /** The one lifetime of every toast (spec/02 §4.8, D78). */
-export const TOAST_MS = 6000;
+export const TOAST_MS = 10_000;
 
-/** The toast's clock: what is left of its 6 s, and what holds it. */
+/** The toast's clock: what is left of its 10 s, and what holds it. */
 interface Clock {
   timer: number;
   left: number;
@@ -82,15 +82,16 @@ function escapeTaken(): boolean {
  * spec/02 §4.17): one sentence for a reversible result only — „Karte
  * hinzugefügt“, a move the hidden tree cannot show — and „In die
  * Zwischenablage kopiert: …“ (spec/07 §4.3 case 4, D102 (18)). A failed command says why in the zone's
- * `__message` instead (`StatusBar`). Only the move carries an action,
- * „Rückgängig“ (`sb-toast__action`, D102 (16), ADR-0051 #39); pressing it
+ * `__message` instead (`StatusBar`). The action it can carry is
+ * „Rückgängig“ (`sb-toast__action`, D102 (16)), after a move (ADR-0051 #39)
+ * and after a deletion (ADR-0060); pressing it
  * closes the toast and runs it, a failure going to the zone. „Schließen“ is
  * no toast action.
  *
  * It stays in the DOM, `hidden` until shown, as its own live region; the
  * sentence is written into it a frame after it is unhidden, since a region
  * that enters the accessibility tree already filled may go unread. A path
- * in it breaks after `- . _ /` (D100 (6)). 6 s, the timer stopped while the
+ * in it breaks after `- . _ /` (D100 (6)). 10 s, the timer stopped while the
  * pointer is over it or focus is inside it and run on with the time left —
  * a toast that replaces a shown one keeps that hold; Escape closes it,
  * unless a dialog, the palette or a menu that is open takes it (ADR-0051

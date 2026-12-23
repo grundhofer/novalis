@@ -35,7 +35,7 @@ describe("SidebarResize", () => {
     expect(edge.tabIndex).toBe(0);
   });
 
-  // The 2 px ink line, its 24 px target and focus ring are sebaro.css's.
+  // The line, its 24 px target and focus ring are sebaro.css's.
   it("is sebaro's divider", () => {
     render(<SidebarResize />);
     expect(divider().className).toBe("sb-window__divider");

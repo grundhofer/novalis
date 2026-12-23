@@ -249,8 +249,8 @@ describe("Prompt", () => {
   });
 
   // AKT-04, EBE-03, AKT-01: the verb names what happens and is a secondary
-  // action; a dialog has no lime one.
-  it("names the submit verb as a secondary action, never OK and never lime", () => {
+  // action; a dialog has no primary one.
+  it("names the submit verb as a secondary action, never OK and never primary", () => {
     useUi.setState({ prompt: { titleKey: "t", labelKey: "l", submitKey: "app.rename", submit: vi.fn() } });
     const { unmount } = render(<Prompt />);
     const verb = screen.getByRole("button", { name: "app.rename" });

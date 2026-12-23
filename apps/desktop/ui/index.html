@@ -4,9 +4,8 @@
      at first paint. It reads what the shell's initialisation script wrote from
      settings.json (`window.rs`). `sb-start.js` follows it (spec/03 §14,
      STR-01): with `data-sb-start` on <html> it shows the start below at
-     first paint, the sign on novalis's tile colour (`data-sb-product`,
-     sebaro-product/sign/product.css), until the app releases it
-     (lib/start.ts). `sb-tooltip.js`
+     first paint, novalis's app icon on the window's plain ground, until the
+     app releases it (lib/start.ts). `sb-tooltip.js`
      shows sebaro's tooltips (spec/02 §4.9), `sb-menu.js` runs the board's
      „Mehr“ menus (spec/02 §4.10); ADR-0051 #21: of the export's window
      scripts only these two are loaded. The stylesheets
@@ -29,7 +28,7 @@
     <title>novalis</title>
   </head>
   <body>
-    <div class="sb-start" data-sb-product="novalis" aria-hidden="true"><span class="sb-start__tile"><!-- sb:inline src="sign/sign.svg" --></span></div>
+    <div class="sb-start" aria-hidden="true"><span class="sb-start__tile"><!-- sb:inline src="sign/tile.svg" --></span></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

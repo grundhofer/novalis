@@ -68,18 +68,25 @@ export function moveCardToColumn(card: CardDto, column: string): void {
     .catch(report);
 }
 
+/**
+ * Delete a card (ADR-0060): at once, with „Rückgängig“ in the toast. The
+ * card's file keeps a tombstone (ADR-0006), so taking it back is clearing
+ * that mark: the same card, in its column and its place.
+ */
 export function deleteCard(card: CardDto): void {
-  useUi.getState().ask({
-    titleKey: "board.deleteCardTitle",
-    confirm: {
-      bodyKey: "board.deleteCardBody",
-      values: { title: card.title },
-      confirmKey: "app.delete",
-    },
-    submit: async () => {
-      await useBoard.getState().apply({ kind: "remove", id: card.id });
-    },
-  });
+  const board = useBoard.getState();
+  const slug = board.boardOf(card.id);
+  if (!slug) return;
+  void board
+    .apply({ kind: "remove", id: card.id }, slug)
+    .then(() =>
+      useUi.getState().showToast(
+        "board.cardDeleted",
+        { title: card.title },
+        { labelKey: "app.undo", run: () => useBoard.getState().apply({ kind: "restore", id: card.id }, slug) },
+      ),
+    )
+    .catch(report);
 }
 
 /** The card the last context menu was opened on; its entries act on it. */

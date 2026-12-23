@@ -801,10 +801,10 @@ describe("the head's CSS", () => {
     expect(shared).toContain("opacity: 0;");
     // Sticky at each end, its width given back by its margin.
     expect(appCss).toContain(
-      "\n.nv-doc-head > .sb-doc-tabs::before {\n  inset-inline-start: 0;\n  margin-inline-end: calc(-1 * var(--sb-space-4));\n  background: linear-gradient(to right, var(--sb-color-bg), transparent);\n}",
+      "\n.nv-doc-head > .sb-doc-tabs::before {\n  inset-inline-start: 0;\n  margin-inline-end: calc(-1 * var(--sb-space-4));\n  background: linear-gradient(to right, var(--nv-ground), transparent);\n}",
     );
     expect(appCss).toContain(
-      "\n.nv-doc-head > .sb-doc-tabs::after {\n  inset-inline-end: 0;\n  margin-inline-start: calc(-1 * var(--sb-space-4));\n  background: linear-gradient(to left, var(--sb-color-bg), transparent);\n}",
+      "\n.nv-doc-head > .sb-doc-tabs::after {\n  inset-inline-end: 0;\n  margin-inline-start: calc(-1 * var(--sb-space-4));\n  background: linear-gradient(to left, var(--nv-ground), transparent);\n}",
     );
     expect(appCss).toContain('.nv-doc-head > .sb-doc-tabs[data-nv-more~="start"]::before,');
     expect(appCss).toContain('.nv-doc-head > .sb-doc-tabs[data-nv-more~="end"]::after {\n  opacity: 1;');

@@ -132,7 +132,7 @@ describe("StatusBar", () => {
     useUi.setState({ settingsView: true, message: { key: "errors.io", values: {} } });
     render(<StatusBar />);
     await frames();
-    expect(document.querySelector(".sb-primary-action-bar__message")?.textContent).toBe("errors.io");
+    expect(document.querySelector(".sb-primary-action-bar__message")?.textContent).toBe("callout.error errors.io");
     expect(document.querySelector(".sb-primary-action-bar__counts")).toBeNull();
     expect(document.querySelector(".sb-primary-action-bar__status")).toBeNull();
     expect(document.querySelector(".sb-primary-action")).toBeNull();
@@ -245,14 +245,16 @@ describe("StatusBar", () => {
       const glyph = region.firstElementChild!;
       expect(glyph.getAttribute("class")).toBe("sb-icon sb-icon--16");
       expect(glyph.getAttribute("aria-hidden")).toBe("true");
-      expect(glyph.querySelector("use")?.getAttribute("href")).toBe("#error--16");
+      expect(glyph.querySelector("use")?.getAttribute("href")).toBe("#error--filled-16");
       // The sentence is one element beside the glyph; the system's own text
       // follows it under a closed „Details“ (spec/02 §3.28, TXT-07), so the
       // region is a `div`.
       expect(region.tagName).toBe("DIV");
       expect(region.children).toHaveLength(3);
       expect(region.children[1]!.tagName).toBe("SPAN");
-      expect(region.children[1]!.textContent).toBe("errors.io");
+      // „Fehler:“ in words, not by the glyph alone.
+      expect(region.children[1]!.querySelector("strong")?.textContent).toBe("callout.error");
+      expect(region.children[1]!.textContent).toBe("callout.error errors.io");
       const details = region.children[2] as HTMLDetailsElement;
       expect(details.tagName).toBe("DETAILS");
       expect(details.className).toBe("sb-details");
@@ -315,7 +317,7 @@ describe("StatusBar", () => {
       act(() => useUi.getState().showMessage("errors.ambiguous", { name: "x" }));
       expect(messageOf().textContent).toBe("");
       await frames();
-      expect(messageOf().textContent).toBe("errors.ambiguous:x");
+      expect(messageOf().textContent).toBe("callout.error errors.ambiguous:x");
     });
 
     it("ends with Escape and empties again", () => {
@@ -444,8 +446,8 @@ describe("StatusBar", () => {
     });
   });
 
-  // ADR-0048, AKT-01, AKT-05, spec/02 §1.1: the one lime primary action,
-  // last in the zone, with sebaro's label and progress bar.
+  // ADR-0048, AKT-01, AKT-05, spec/02 §1.1: the one primary action,
+  // last in the zone, with sebaro's label.
   describe("primary action", () => {
     it("makes a new note while a vault is open", () => {
       useVault.setState({ vault: { name: "v", root: "/v", kind: "local", boards: [] } as never });
@@ -459,9 +461,11 @@ describe("StatusBar", () => {
       // sebaro's fixed ⌘N is the primary action's (spec/02 §4.19).
       expect(button.getAttribute("aria-keyshortcuts")).toBe("Meta+N");
       expect(button.hasAttribute("data-sb-own-shortcut")).toBe(false);
-      const bar = button.lastElementChild!;
-      expect(bar.className).toBe("sb-primary-action__bar");
-      expect(bar.getAttribute("aria-hidden")).toBe("true");
+      // Lit for a moment by the note it made (ADR-0060).
+      expect(button.hasAttribute("data-sb-light")).toBe(false);
+      act(() => useUi.setState({ created: true }));
+      expect(button.getAttribute("data-sb-light")).toBe("done");
+      act(() => useUi.setState({ created: false }));
       fireEvent.click(button);
       expect(dispatchCommand).toHaveBeenCalledWith("file.newNote");
     });

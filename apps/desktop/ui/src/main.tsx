@@ -3,23 +3,19 @@ import { createRoot } from "react-dom/client";
 
 import App from "./App";
 import { startI18n } from "./i18n";
-import { failStart, holdStart, watchStartEnd } from "./lib/start";
+import { failStart, holdStart } from "./lib/start";
 // sebaro's stylesheets in the order of spec/09 §1 (WEB-01, ADR-0051), after
 // `theme-init.js` in index.html and before novalis's own. `sebaro.css` is the
 // one stylesheet of the export (profile `desktop`: the core and the packs
 // `sebaro-export.json` names, board and notes); its rules are unlayered, so
-// novalis's rules that follow win at equal specificity. `product.css` is
-// novalis's own file from the export's product kit (`sebaro.product.json`,
-// `sebaro-product/`): the sign tile's colours under
-// `data-sb-product="novalis"`, which the start in index.html wears. The
-// export's `fonts.css` is the only place a face is registered (ADR-0051 #27),
+// novalis's rules that follow win at equal specificity. The export's
+// `fonts.css` is the only place a face is registered (ADR-0051 #27),
 // and its `tokens.css` the source of every sebaro value, which novalis names
 // as `--sb-*` (TEC-07, ADR-0051 #23), light and dark by `data-theme` on <html>.
 import "./sebaro/fonts/fonts.css";
 import "./sebaro/tokens.css";
 import "./sebaro/icons/sprite.css";
 import "./sebaro/css/sebaro.css";
-import "../../../../sebaro-product/sign/product.css";
 import sprite from "./sebaro/icons/sprite.svg?raw";
 import "./styles/app.css";
 
@@ -64,9 +60,7 @@ window.addEventListener("unhandledrejection", (event) => {
 });
 
 // The start tile stays until the first view is up (App.tsx, lib/start.ts):
-// held here, before React mounts and long before the page's `load`. The
-// window keeps the start's ground until the start is over (ADR-0052).
-watchStartEnd();
+// held here, before React mounts and long before the page's `load`.
 holdStart();
 startI18n();
 

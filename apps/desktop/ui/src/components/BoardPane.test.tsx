@@ -194,16 +194,12 @@ describe("BoardPane", () => {
     expect(useBoard.getState().renameBoard).toHaveBeenCalledWith("Roadmap", "plan");
   });
 
-  it("removes a card through a confirmation, never straight away", () => {
+  // ADR-0060: at once, with „Rückgängig“ (lib/cardActions.test.ts).
+  it("removes a card without a question", () => {
     render(<BoardPane />);
-    const apply = useBoard.getState().apply;
-
     fireEvent.click(items("board.deleteCard")[0]!);
-
-    expect(apply).not.toHaveBeenCalled();
-    const prompt = useUi.getState().prompt;
-    expect(prompt?.titleKey).toBe("board.deleteCardTitle");
-    expect(prompt?.confirm?.confirmKey).toBe("app.delete");
+    expect(useUi.getState().prompt).toBeNull();
+    expect(useBoard.getState().apply).toHaveBeenCalledWith({ kind: "remove", id: "c1" }, "plan");
   });
 
   // ADR-0054: the title, the description and the fields in one dialog,
@@ -378,6 +374,22 @@ describe("BoardPane", () => {
     expect(useBoard.getState().setColumns).not.toHaveBeenCalled();
     expect(prompt?.titleKey).toBe("board.deleteColumnTitle");
     expect(prompt?.confirm?.values).toEqual({ count: 1, name: "To do" });
+  });
+
+  // ADR-0060: an empty column loses nothing but its name.
+  it("deletes an empty column at once, and „Rückgängig“ puts it back in its place", async () => {
+    showBoard({ ...board, cards: board.cards.filter((c) => c.column !== "todo") });
+    render(<BoardPane />);
+    fireEvent.click(items("board.deleteColumn")[0]!);
+    const { setColumns } = useBoard.getState();
+    expect(useUi.getState().prompt).toBeNull();
+    expect(setColumns).toHaveBeenLastCalledWith(board.columns.slice(1), "plan");
+    await act(async () => {});
+    const toast = useUi.getState().toast!;
+    expect(toast).toMatchObject({ key: "board.columnDeleted", values: { name: "To do" } });
+    useBoard.setState({ docs: { plan: { ...board, columns: board.columns.slice(1) } as never } });
+    await act(async () => toast.action!.run());
+    expect(setColumns).toHaveBeenLastCalledWith(board.columns, "plan");
   });
 
   // D21: the card opens its note in a tab. Hiding the board so the note is

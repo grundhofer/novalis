@@ -953,3 +953,15 @@ Was die Notizen einem Desktop-Produkt sagen, und was novalis damit tut:
 | Filter ▸ Spalten, eine Spalte abgewählt, das Board in Ruhe | schließt | schließt |
 
 **Nicht geprüft:** die gebaute App und WebKit (die Menüs nur in Chromium); der wöchentliche Schritt in CI mit dem Secret; ob eine Tastenfolge in novalis ein Menü öffnet, während das Board noch gleitet.
+
+## Z19 Aus dem Release v5.0.0: neues Aussehen (2026-12-23)
+
+Die Kopie kommt aus sebaros Release `v5.0.0` (vorher `v3.4.0`), Profil und Pakete wie bisher. Was novalis damit tut, steht in ADR-0060.
+
+| Stelle | Was fehlt oder nicht passt | Was novalis tut · Vorschlag |
+|---|---|---|
+| `.sb-window`, Aktionszone | Die Zone steht im Fenster über die ganze Breite, unter der Seitenleiste durch. Mit Seitenleiste in voller Höhe und dem Dokument als Kachel gehört sie unter den Inhalt | `.nv-stage` in `app.css` fasst Inhalt und Zone zusammen und wiederholt die vier Regeln, die `sebaro.css` nur für `.sb-window > .sb-bottom-block` hat · Die Zone auch im Inhaltsbereich des Fensters vorsehen |
+| `.sb-window`, Licht | Der weite Schein hinter dem Hauptknopf gilt für `sb-view`, nicht für das Fenster | `.nv-stage` zeichnet ihn mit sebaros Token (`light-ready-reach`, `light-done-reach`) und derselben Formel · Den Schein für das Fenster mitliefern |
+| Editor-Theme, Grund | `sebaro-codemirror.ts` gibt Editor und Zeilennummern einen eigenen Grund. Das Licht läge dahinter unsichtbar | `app.css` nimmt beiden im `.nv-stage` den Grund · Den Grund des Editors als Token oder durchsichtig |
+| Leiste an der Markierung | sebaro hat keinen Teil für Werkzeuge, die an markiertem Text schweben | `editor/selectionTools.ts` aus Tooltip, Icon- und Textaktionen · Als Teil aufnehmen |
+| Werkzeuge ohne Icon | „Liste“ und „Aufgabe“ haben im Sprite kein Icon (#75), Fett und Kursiv auch nicht | Buchstaben F und K, sonst das Wort, ohne Linie darunter (`.nv-word-tool`) · Icons für Liste, Aufgabe, Fett, Kursiv |

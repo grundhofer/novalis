@@ -331,7 +331,7 @@ export default function Prompt() {
             {t("app.cancel")}
           </button>
           {/* Every confirmation guards a destructive action (stores/ui.ts):
-              its button is the danger one with the 45-degree cut (AKT-07),
+              its button is the danger one (AKT-07),
               the verb without the trash, which is the trigger's (spec/02
               §1.4, §4.6, sebaro D108 NV-Y8). An input dialog's verb is a
               secondary action (EBE-03, AKT-01). */}

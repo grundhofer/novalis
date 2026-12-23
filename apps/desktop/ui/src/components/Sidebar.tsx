@@ -64,8 +64,8 @@ import Tool from "./Tool";
  * `dataTransfer.types`: the data itself is unreadable until the drop, and
  * the types are what keeps a file off a board row. The marks are sebaro's
  * (spec/02 §4.22, DSK-11), in `data-sb-state`: the dragged row keeps a 2 px
- * ink frame, a folder or board that takes the row a 3 px cobalt frame, a
- * board placed after another the 3 px cobalt line below it. HTML drag and
+ * frame, a folder or board that takes the row a 3 px accent frame, a
+ * board placed after another the 3 px accent line below it. HTML drag and
  * drop stays (the Finder's files arrive by it, ADR-0041), sebaro's pointer
  * drag is not built (docs/sebaro-umbau.md §6 B).
  */

@@ -46,6 +46,7 @@ ADR and its rows appear here before the code merges.
 | Note cache (paths, mtimes, sizes, hashes, titles, tags, links) | `…/io.github.grundhofer.novalis/cache/<vaultkey>-s<schema>.sqlite` | Disposable; never inside the vault, never contains note bodies |
 | Conflict copies | Next to the original note, or `boards/<slug>/conflicts/` | Created only when two versions collide; never deleted automatically |
 | Trash | macOS Trash | Deleting in novalis moves to the system Trash, never deletes |
+| A copy of the file last moved to the Trash, for „Rückgängig“ (ADR-0060) | `…/io.github.grundhofer.novalis/undo/` | One file at most; replaced by the next one, removed when novalis starts and when it quits |
 
 No keychain items are created in v1. No data leaves the machine through
 novalis.

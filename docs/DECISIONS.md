@@ -1095,6 +1095,21 @@ A flatter action zone (verbatim „2“ to four proposals, „Ich baue in Foundr
 
 Recorded as an amendment to **ADR-0051**.
 
+## Answered 2026-12-23
+
+sebaro's new look, version 5, in every app (verbatim „fang mit den übrigen
+apps an und vergiss die icons nicht“). For novalis, from the drafts the owner
+accepted and sebaro's rules:
+- the sidebar full height, the document as one tile with „Neue Notiz“ and its
+  light at the bottom right; the light lies behind the text
+- the formats above the text and at a selection
+- a note, a card and an empty column go at once, with „Rückgängig“; the
+  question stays for a board, a folder and a column that hold something
+- the setting `light` in place of `tone`, which sebaro no longer has
+- the new sign and app icon; the window opens on its plain ground
+
+Recorded as **ADR-0060**; it supersedes **ADR-0052** and #2 of **ADR-0051**.
+
 ## Open items after the week-1 scaffold (2026-09-05)
 
 These came out of the build and need your yes before they are closed:

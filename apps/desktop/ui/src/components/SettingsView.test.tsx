@@ -28,7 +28,7 @@ const SETTINGS: SettingsDto = {
   version: 1,
   language: "system",
   appearance: "system",
-  tone: "cool",
+  light: true,
   editor: { fontSize: 16 },
   spellcheck: true,
   reduceMotion: false,
@@ -45,14 +45,14 @@ beforeEach(() => {
       ...now,
       language: patch.language ?? now.language,
       appearance: patch.appearance ?? now.appearance,
-      tone: patch.tone ?? now.tone,
+      light: patch.light ?? now.light,
       editor: { fontSize: patch.fontSize === null ? now.editor.fontSize : Math.min(32, Math.max(9, patch.fontSize)) },
       spellcheck: patch.spellcheck ?? now.spellcheck,
       reduceMotion: patch.reduceMotion ?? now.reduceMotion,
     } as never;
   });
   useUi.setState({ settings: SETTINGS, settingsView: true, overlay: { kind: "none" }, prompt: null });
-  delete document.documentElement.dataset.sbTone;
+  delete document.documentElement.dataset.sbLight;
   delete document.documentElement.dataset.sbMotion;
 });
 
@@ -92,13 +92,6 @@ describe("SettingsView", () => {
     expect(modes.map((radio) => radio.dataset.sbThemeChoice)).toEqual(["system", "light", "dark"]);
     expect(screen.getByRole("radio", { name: "settings.appearance.system" })).toHaveProperty("checked", true);
 
-    const tone = screen.getByRole("group", { name: "menu.view.tone" });
-    expect(tone.className).toBe("sb-choice-row");
-    expect(tone.hasAttribute("data-sb-tone-choice")).toBe(true);
-    expect(tone.hasAttribute("hidden")).toBe(false);
-    expect(description(tone)).toBe("settingsView.help.tone");
-    expect(screen.getByRole("radio", { name: "settings.tone.cool" })).toHaveProperty("checked", true);
-
     const language = screen.getByRole("combobox", { name: "menu.view.language" });
     expect(language.closest(".sb-field__control")?.className).toBe("sb-field__control sb-select");
     expect(language.parentElement?.querySelector("use")?.getAttribute("href")).toBe("#chevron-down");
@@ -126,6 +119,10 @@ describe("SettingsView", () => {
     expect(spelling.getAttribute("aria-checked")).toBe("true");
     expect(description(spelling)).toBe("settingsView.help.spellcheck");
 
+    const light = screen.getByRole("switch", { name: "menu.view.light" });
+    expect(light.getAttribute("aria-checked")).toBe("true");
+    expect(description(light)).toBe("settingsView.help.light");
+
     const motion = screen.getByRole("switch", { name: "menu.view.reduceMotion" });
     expect(motion.getAttribute("aria-checked")).toBe("false");
     expect(motion.hasAttribute("data-sb-motion-setting")).toBe(true);
@@ -142,13 +139,13 @@ describe("SettingsView", () => {
     const root = document.documentElement;
 
     await act(async () => fireEvent.click(screen.getByRole("radio", { name: "settings.appearance.dark" })));
-    expect(settingsSet).toHaveBeenLastCalledWith(expect.objectContaining({ appearance: "dark", tone: null }));
+    expect(settingsSet).toHaveBeenLastCalledWith(expect.objectContaining({ appearance: "dark", light: null }));
     expect(root.dataset.theme).toBe("dark");
     expect(screen.getByRole("radio", { name: "settings.appearance.dark" })).toHaveProperty("checked", true);
 
-    await act(async () => fireEvent.click(screen.getByRole("radio", { name: "settings.tone.warm" })));
-    expect(settingsSet).toHaveBeenLastCalledWith(expect.objectContaining({ tone: "warm" }));
-    expect(root.dataset.sbTone).toBe("warm");
+    await act(async () => fireEvent.click(screen.getByRole("switch", { name: "menu.view.light" })));
+    expect(settingsSet).toHaveBeenLastCalledWith(expect.objectContaining({ light: false }));
+    expect(root.dataset.sbLight).toBe("off");
 
     await act(async () =>
       fireEvent.change(screen.getByRole("combobox", { name: "menu.view.language" }), { target: { value: "de" } }),
@@ -175,9 +172,9 @@ describe("SettingsView", () => {
 
   it("shows a change made in the menu or the palette at once", () => {
     render(<SettingsView />);
-    act(() => useUi.setState({ settings: { ...SETTINGS, appearance: "light", tone: "warm", spellcheck: false } }));
+    act(() => useUi.setState({ settings: { ...SETTINGS, appearance: "light", light: false, spellcheck: false } }));
     expect(screen.getByRole("radio", { name: "settings.appearance.light" })).toHaveProperty("checked", true);
-    expect(screen.getByRole("radio", { name: "settings.tone.warm" })).toHaveProperty("checked", true);
+    expect(screen.getByRole("switch", { name: "menu.view.light" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByRole("switch", { name: "settingsView.spellcheck" }).getAttribute("aria-checked")).toBe("false");
   });
 
@@ -221,7 +218,7 @@ describe("the way in and out", () => {
     expect(main.tabIndex).toBe(-1);
 
     // Escape on a radio is the view's, not the radio's.
-    const radio = screen.getByRole("radio", { name: "settings.tone.cool" });
+    const radio = screen.getByRole("radio", { name: "settings.appearance.system" });
     radio.focus();
     act(() => {
       fireEvent.keyDown(radio, { key: "Escape" });

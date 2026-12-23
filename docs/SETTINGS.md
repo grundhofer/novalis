@@ -1,7 +1,8 @@
 # Settings
 
 The complete list of persisted settings. ADR-0004 is the allow-list, ADR-0049
-added `reduceMotion`, ADR-0051 added `tone`; nothing ships beyond this table
+added `reduceMotion`, ADR-0051 added `tone`, which ADR-0060 replaced
+with `light`; nothing ships beyond this table
 without a new ADR carrying a quoted owner yes.
 
 - File: `~/Library/Application Support/io.github.grundhofer.novalis/settings.json` (ADR-0003).
@@ -31,7 +32,7 @@ without a new ADR carrying a quoted owner yes.
 | `version` | schema | integer | `1` | `1` | code only (schema stamp, bumped with a migration) | 0004 |
 | `language` | setting | string | `system` · `de` · `en` | `system` | View ▸ Language (fallback; macOS per-app language is primary) | 0004 |
 | `appearance` | setting | string | `system` · `light` · `dark` | `system` | View ▸ Light or Dark (ADR-0051) | 0004 |
-| `tone` | setting | string | `cool` · `warm` | `cool` | View ▸ Tone | 0051 |
+| `light` | setting | boolean | `true` · `false` | `true` | View ▸ Light on the Main Button | 0060 |
 | `editor.fontSize` | setting | integer | CSS px, 9–32 | `16` | `Cmd+Plus` / `Cmd+Minus` / `Cmd+0` (ADR-0051) | 0004 |
 | `spellcheck` | setting | boolean | `true` · `false` | `true` | Edit ▸ Spelling ▸ Check Spelling While Typing | 0004 |
 | `reduceMotion` | setting | boolean | `true` · `false` | `false` | View ▸ Always Reduce Motion | 0049 |
@@ -45,7 +46,7 @@ without a new ADR carrying a quoted owner yes.
   "version": 1,
   "language": "system",
   "appearance": "system",
-  "tone": "cool",
+  "light": true,
   "editor": { "fontSize": 16 },
   "spellcheck": true,
   "reduceMotion": false,
@@ -65,12 +66,11 @@ without a new ADR carrying a quoted owner yes.
   recent-vaults list (PLAN.md §4.4).
 - Hard-coded defaults that would otherwise be settings are listed in PLAN.md
   §4.2 and are not persisted anywhere.
-- `tone` is sebaro's „Farbton: Kühl · Warm“ (FAR-15). `warm` stamps
-  `data-sb-tone="warm"` on the root element; `cool` removes it. Unlike
-  sebaro's web key `sb-tone`, which keeps only „warm“, the file always names
-  the value, like `appearance`; a file without the key loads as `cool`. It
-  changes the window ground before the page paints (DSK-14) and, through
-  the export's `--sb-*` grey roles, every view.
+- `light` is the light behind the main action, „Neue Notiz“ (ADR-0060).
+  `false` stamps sebaro's `data-sb-light="off"` on the root element: the
+  button keeps its colour and shape. A file without the key loads as `true`.
+- A `tone` key from before 2026-12-23 (ADR-0051) is dropped when the file is
+  read and gone with the next write; everything else in the file stays.
 - `spellcheck` applies to prose — Markdown, plain text and the prose formats
   (ADR-0022); a code or data file is never checked, whatever the setting says.
 - The tree's file order (`treeSort`: by name, or by modified time newest

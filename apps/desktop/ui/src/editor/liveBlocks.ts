@@ -221,7 +221,7 @@ const MERMAID_ROLES: readonly (readonly [readonly string[], string])[] = [
 /**
  * mermaid's `base` theme in sebaro's colours, as `sebaroMermaidConfig()` of
  * spec/09 §17.1 reads them (ADR-0051 #27.6, D102 (31)): off the root when a
- * diagram is drawn, so the appearance and the tone in use are the ones
+ * diagram is drawn, so the appearance in use is the one
  * drawn; chart words in the caption size, slices at full opacity, and a
  * branch name in `text` on `bg` in a box framed in its tone (`themeCSS`). A
  * token the root does not carry (no stylesheet, as in the tests) is left to

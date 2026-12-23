@@ -151,7 +151,7 @@ mod tests {
     fn the_english_menu_is_in_title_case() {
         let en = Catalog::load("en");
         assert_eq!(en.t("menu.edit.moveTo"), "Move To…");
-        assert_eq!(en.t("menu.edit.moveToTrash"), "Move to Trash…");
+        assert_eq!(en.t("menu.edit.moveToTrash"), "Move to Trash");
         assert_eq!(en.t("menu.edit.find"), "Find…");
         assert_eq!(en.t("menu.file.newNoteItem"), "New Note…");
         assert_eq!(en.t("menu.window.moveTabEarlier"), "Move Tab Left");
@@ -183,8 +183,8 @@ mod tests {
             de["board.deleteBoard"],
             "Board in den Papierkorb legen\u{a0}…"
         );
-        assert_eq!(de["board.deleteColumn"], "Spalte löschen\u{a0}…");
-        assert_eq!(de["board.deleteCard"], "Karte löschen\u{a0}…");
+        assert_eq!(de["board.deleteColumn"], "Spalte löschen");
+        assert_eq!(de["board.deleteCard"], "Karte löschen");
     }
 
     #[test]

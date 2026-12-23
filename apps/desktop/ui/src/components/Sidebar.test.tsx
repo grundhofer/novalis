@@ -496,7 +496,7 @@ describe("Sidebar", () => {
         expect(dataTransfer.types).toEqual(["application/x-novalis-board"]);
         expect(dataTransfer.effectAllowed).toBe("move");
         expect(fireEvent.dragOver(row("Zeta"), { dataTransfer })).toBe(false);
-        // Placed after it: the cobalt line below the row (spec/02 §4.22).
+        // Placed after it: the accent line below the row (spec/02 §4.22).
         expect(row("Zeta").dataset.sbState).toBe("drop-after");
         fireEvent.drop(row("Zeta"), { dataTransfer });
 

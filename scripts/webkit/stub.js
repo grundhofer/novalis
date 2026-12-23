@@ -21,7 +21,7 @@
     version: 1,
     language: "de",
     appearance: window.__NV_THEME || "light",
-    tone: "cool",
+    light: true,
     editor: { fontSize: 16 },
     spellcheck: true,
     reduceMotion: false,
