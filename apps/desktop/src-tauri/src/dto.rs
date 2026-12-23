@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use novalis_core::boards::{Board, BoardRef, BoardView, Card, Column};
 use novalis_core::search::{SearchHit, SearchQuery, SearchReport};
-use novalis_core::settings::{Appearance, EditorSettings, Language, Settings, Tone};
+use novalis_core::settings::{Appearance, EditorSettings, Language, Settings};
 use novalis_core::vault::cloud::VaultKind;
 use novalis_core::vault::fs::{DirEntry, EntryKind, FileContent, FileStat, Precondition, TextRead};
 use serde::{Deserialize, Serialize};
@@ -41,13 +41,6 @@ pub enum AppearanceDto {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
-#[serde(rename_all = "lowercase")]
-pub enum ToneDto {
-    Cool,
-    Warm,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct EditorSettingsDto {
     pub font_size: u32,
@@ -59,7 +52,7 @@ pub struct SettingsDto {
     pub version: u32,
     pub language: LanguageDto,
     pub appearance: AppearanceDto,
-    pub tone: ToneDto,
+    pub light: bool,
     pub editor: EditorSettingsDto,
     pub spellcheck: bool,
     pub reduce_motion: bool,
@@ -67,15 +60,15 @@ pub struct SettingsDto {
 }
 
 /// A partial settings update. Absent fields stay as they are; there are only
-/// the four settings of PLAN.md §4.1, `reduceMotion` (ADR-0049) and `tone`
-/// (ADR-0051) plus the `lastVault` state key, which the shell writes itself
+/// the four settings of PLAN.md §4.1, `reduceMotion` (ADR-0049) and `light`
+/// (ADR-0060) plus the `lastVault` state key, which the shell writes itself
 /// when a vault opens.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsPatchDto {
     pub language: Option<LanguageDto>,
     pub appearance: Option<AppearanceDto>,
-    pub tone: Option<ToneDto>,
+    pub light: Option<bool>,
     pub font_size: Option<u32>,
     pub spellcheck: Option<bool>,
     pub reduce_motion: Option<bool>,
@@ -95,10 +88,7 @@ impl From<&Settings> for SettingsDto {
                 Appearance::Light => AppearanceDto::Light,
                 Appearance::Dark => AppearanceDto::Dark,
             },
-            tone: match s.tone {
-                Tone::Cool => ToneDto::Cool,
-                Tone::Warm => ToneDto::Warm,
-            },
+            light: s.light,
             editor: EditorSettingsDto {
                 font_size: s.editor.font_size,
             },
@@ -128,11 +118,8 @@ impl SettingsPatchDto {
                 AppearanceDto::Dark => Appearance::Dark,
             };
         }
-        if let Some(tone) = self.tone {
-            settings.tone = match tone {
-                ToneDto::Cool => Tone::Cool,
-                ToneDto::Warm => Tone::Warm,
-            };
+        if let Some(light) = self.light {
+            settings.light = light;
         }
         if let Some(size) = self.font_size {
             settings.editor = EditorSettings {
@@ -1063,6 +1050,11 @@ pub enum CardOpDto {
     Remove {
         id: String,
     },
+    /// Take the tombstone back: „Rückgängig“ after `Remove` (ADR-0060). The
+    /// card keeps its column and its place.
+    Restore {
+        id: String,
+    },
     /// To another board's first column, last, same id (ADR-0019); the source
     /// keeps a tombstone.
     MoveToBoard {
@@ -1088,6 +1080,16 @@ pub enum CardOpDto {
         id: String,
         assignee: String,
     },
+}
+
+/// What `trash` did (ADR-0060).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum TrashDto {
+    /// In the Trash; `undo` when `trash_undo` can put it back.
+    Trashed { undo: bool },
+    /// A folder with something in it, and nobody was asked: nothing moved.
+    NeedsConfirm,
 }
 
 // ---------------------------------------------------------------- bootstrap
@@ -1165,19 +1167,19 @@ mod tests {
         );
     }
 
-    // ADR-0051: the tone travels both ways, and a patch without it leaves it.
+    // ADR-0060: the light travels both ways, and a patch without it leaves it.
     #[test]
-    fn the_tone_is_patched_and_reported() {
+    fn the_light_is_patched_and_reported() {
         let mut settings = Settings::default();
         SettingsPatchDto {
-            tone: Some(ToneDto::Warm),
+            light: Some(false),
             ..SettingsPatchDto::default()
         }
         .apply(&mut settings);
-        assert_eq!(settings.tone, Tone::Warm);
+        assert!(!settings.light);
         SettingsPatchDto::default().apply(&mut settings);
-        assert_eq!(SettingsDto::from(&settings).tone, ToneDto::Warm);
+        assert!(!SettingsDto::from(&settings).light);
         let wire = serde_json::to_value(SettingsDto::from(&Settings::default())).unwrap();
-        assert_eq!(wire["tone"], "cool");
+        assert_eq!(wire["light"], true);
     }
 }

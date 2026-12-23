@@ -421,7 +421,7 @@ export function livePreview(notePath: string, onFollowLink: (target: string) => 
     { decorations: (plugin) => plugin.decorations },
   );
 
-  // A change of mode or tone draws the diagrams again in the new colours
+  // A change of mode draws the diagrams again in the new colours
   // (spec/09 §17.1, D102 (31)); `data-theme` carries the resolved mode,
   // `system` included (stores/ui.ts).
   const colours = ViewPlugin.fromClass(
@@ -438,7 +438,7 @@ export function livePreview(notePath: string, onFollowLink: (target: string) => 
         });
         this.observer.observe(document.documentElement, {
           attributes: true,
-          attributeFilter: ["data-theme", "data-sb-tone"],
+          attributeFilter: ["data-theme"],
         });
       }
 

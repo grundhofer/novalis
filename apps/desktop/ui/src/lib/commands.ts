@@ -61,6 +61,7 @@ export function newNote(folder: string, initial = ""): void {
       await useVault.getState().reload(folder);
       await useFiles.getState().refresh();
       await useTabs.getState().open(entry.path);
+      useUi.getState().showCreated();
     },
   });
 }
@@ -78,6 +79,7 @@ export async function createNoteNamed(name: string): Promise<void> {
     await useVault.getState().reload(folder);
     await useFiles.getState().refresh();
     await useTabs.getState().open(entry.path);
+    useUi.getState().showCreated();
   } catch (error) {
     if (!(error instanceof NovalisError && error.code === "already_exists")) throw error;
     const existing = resolveWikiTarget(name, useFiles.getState().notes);
@@ -367,7 +369,7 @@ export function deleteBoard(slug: string): void {
       confirmKey: "app.confirmTrash.confirm",
     },
     submit: async () => {
-      await unwrap(commands.trash(boardPath(slug)));
+      await unwrap(commands.trash(boardPath(slug), true));
       useBoard.getState().forget(slug);
       if (useUi.getState().activeBoard === slug) useUi.getState().setActiveBoard(null);
       await useVault.getState().reload(folderOf(boardPath(slug)));
@@ -375,31 +377,86 @@ export function deleteBoard(slug: string): void {
   });
 }
 
+/**
+ * Move to Trash (ADR-0060): one file, or an empty folder, goes at once, and
+ * the toast's „Rückgängig“ puts it back (`trashUndo`). The shell decides what
+ * counts as empty, hidden files included; for a folder that holds something
+ * it moves nothing and this asks first, since all of it goes along.
+ */
 async function trashPath(path: string): Promise<void> {
   // A board row in the tree is its folder: it gets the board's own
   // confirmation and clean-up, not the file's (ADR-0034).
   const board = useBoard.getState().boards.find((b) => b.path === path);
   if (board) return deleteBoard(board.slug);
-  // Cmd-Delete reaches here from anywhere focus is not inside the editor, so
-  // the one destructive command in the app asks first.
-  // The text says what lands in the Trash (AKT-08): a folder goes with
-  // everything in it.
-  const dir = useVault.getState().children[folderOf(path)]?.find((e) => e.path === path)?.dir;
-  useUi.getState().ask({
-    titleKey: "app.confirmTrash.title",
-    titleValues: { name: fileNameOf(path) },
-    confirm: {
-      bodyKey: dir ? "app.confirmTrash.bodyFolder" : "app.confirmTrash.body",
-      confirmKey: "app.confirmTrash.confirm",
-    },
-    submit: async () => {
-      await unwrap(commands.trash(path));
-      const tabs = useTabs.getState();
-      if (tabs.tabs.includes(path)) await tabs.close(path);
-      await useVault.getState().reload(folderOf(path));
-      await useFiles.getState().refresh();
-    },
-  });
+  // What is typed reaches the file before the file goes, so the Trash and
+  // „Rückgängig“ have it too. A text that could not be saved (the banner in
+  // its tab says why) keeps its file.
+  const docs = useEditorSave.getState();
+  if (docs.docs[path]) await docs.save(path);
+  if (useEditorSave.getState().docs[path]?.dirty) {
+    useUi.getState().showMessage("tree.trashUnsaved", { name: fileNameOf(path) });
+    return;
+  }
+  const { tabs, active } = useTabs.getState();
+  const open = tabs.includes(path) ? { at: tabs.indexOf(path), current: active === path } : null;
+  const result = await unwrap(commands.trash(path, false));
+  if (result.kind === "needsConfirm") {
+    useUi.getState().ask({
+      titleKey: "app.confirmTrash.title",
+      titleValues: { name: fileNameOf(path) },
+      confirm: {
+        bodyKey: "app.confirmTrash.bodyFolder",
+        confirmKey: "app.confirmTrash.confirm",
+      },
+      submit: async () => {
+        await unwrap(commands.trash(path, true));
+        await afterTrash(path);
+      },
+    });
+    return;
+  }
+  await afterTrash(path);
+  const name = fileNameOf(path);
+  if (result.undo) {
+    useUi.getState().showToast("app.trashed", { name }, { labelKey: "app.undo", run: () => trashUndo(path, open) });
+  } else {
+    useUi.getState().showToast("app.trashedNoUndo", { name });
+  }
+}
+
+async function afterTrash(path: string): Promise<void> {
+  const tabs = useTabs.getState();
+  if (tabs.tabs.includes(path)) await tabs.close(path);
+  await useVault.getState().reload(folderOf(path));
+  await useFiles.getState().refresh();
+}
+
+/**
+ * „Rückgängig“ after Move to Trash (ADR-0060): the file is back where it was
+ * and its tab in its old place. Never over something that has taken the name
+ * since; then, and when it cannot be put back at all, a sentence in the
+ * action zone says that it lies in the Trash.
+ */
+async function trashUndo(path: string, open: { at: number; current: boolean } | null): Promise<void> {
+  const name = fileNameOf(path);
+  try {
+    await unwrap(commands.trashUndo(path));
+  } catch (error) {
+    if (error instanceof NovalisError && error.code === "already_exists") {
+      useUi.getState().showMessage("tree.trashUndoTaken", { name, folder: folderLabel(folderOf(path)) });
+    } else {
+      useUi.getState().showMessage("tree.trashUndoFailed", { name });
+    }
+    return;
+  }
+  await useVault.getState().reload(folderOf(path));
+  await useFiles.getState().refresh();
+  if (open) {
+    await useTabs.getState().open(path, { background: !open.current });
+    useTabs.getState().move(path, open.at);
+  }
+  await useVault.getState().reveal(path);
+  useVault.getState().focus(path);
 }
 
 async function openVault(): Promise<void> {
@@ -832,8 +889,7 @@ const REGISTRY: Record<string, (from?: CommandOrigin) => CommandResult> = {
   "settings.appearance.system": () => useUi.getState().setAppearance("system"),
   "settings.appearance.light": () => useUi.getState().setAppearance("light"),
   "settings.appearance.dark": () => useUi.getState().setAppearance("dark"),
-  "settings.tone.cool": () => useUi.getState().setTone("cool"),
-  "settings.tone.warm": () => useUi.getState().setTone("warm"),
+  "settings.light": () => useUi.getState().setLight(!(useUi.getState().settings?.light ?? true)),
   "settings.language.system": () => useUi.getState().setLanguage("system"),
   "settings.language.de": () => useUi.getState().setLanguage("de"),
   "settings.language.en": () => useUi.getState().setLanguage("en"),
@@ -1010,12 +1066,11 @@ export function paletteCommands(): readonly {
   { id: "settings.appearance.system", labelKey: "palette.cmd.appearance", valueKey: "settings.appearance.system", settings: true },
   { id: "settings.appearance.light", labelKey: "palette.cmd.appearance", valueKey: "settings.appearance.light", settings: true },
   { id: "settings.appearance.dark", labelKey: "palette.cmd.appearance", valueKey: "settings.appearance.dark", settings: true },
-  { id: "settings.tone.cool", labelKey: "palette.cmd.tone", valueKey: "settings.tone.cool", settings: true },
-  { id: "settings.tone.warm", labelKey: "palette.cmd.tone", valueKey: "settings.tone.warm", settings: true },
   { id: "settings.language.system", labelKey: "palette.cmd.language", valueKey: "settings.language.system", settings: true },
   { id: "settings.language.de", labelKey: "palette.cmd.language", valueKey: "settings.language.de", settings: true },
   { id: "settings.language.en", labelKey: "palette.cmd.language", valueKey: "settings.language.en", settings: true },
   { id: "settings.spellcheck", labelKey: "menu.edit.checkSpellingWhileTyping", settings: true },
+  { id: "settings.light", labelKey: "menu.view.light", settings: true },
   { id: "settings.reduceMotion", labelKey: "menu.view.reduceMotion", settings: true },
   ];
 }

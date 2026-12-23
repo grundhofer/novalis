@@ -159,11 +159,11 @@ describe("index.html", () => {
     expect(indexHtml).toMatch(/<html [^>]*\bdata-sb-density="window"/);
   });
 
-  it("opts into the start, with the product kit's sign first in <body>", () => {
+  it("opts into the start, with the product kit's app icon first in <body>", () => {
     expect(indexHtml).toMatch(/<html [^>]*\bdata-sb-start\b/);
     const body = indexHtml.slice(indexHtml.indexOf("<body>") + "<body>".length).trim();
-    expect(body.startsWith('<div class="sb-start" data-sb-product="novalis" aria-hidden="true"><span class="sb-start__tile">')).toBe(true);
-    expect(body).toContain('<!-- sb:inline src="sign/sign.svg" -->');
+    expect(body.startsWith('<div class="sb-start" aria-hidden="true"><span class="sb-start__tile">')).toBe(true);
+    expect(body).toContain('<!-- sb:inline src="sign/tile.svg" -->');
     // Held before React mounts (lib/start.ts).
     expect(mainSource.indexOf("holdStart();")).toBeLessThan(mainSource.indexOf("createRoot("));
   });

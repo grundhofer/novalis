@@ -50,6 +50,7 @@ import { indentationGuides } from "./indentationGuides";
 import { lineSeparatorFor } from "./lineBreak";
 import { editorPhrases } from "./phrases";
 import { codeHighlight, markdownHighlight } from "./theme";
+import { selectionTools } from "./selectionTools";
 import { unresolvedLinks } from "./unresolvedLinks";
 import { CodeText, Tag, WikiLink } from "./markdownExt";
 
@@ -182,6 +183,9 @@ export async function buildExtensions(path: string, hooks: EditorHooks): Promise
   const isMarkdown = grammarNameOf(path) === "Markdown";
 
   const base: Extension[] = [
+    // The last 32 px of the pane fade out above the action zone (app.css):
+    // the cursor stays clear of them.
+    EditorView.scrollMargins.of(() => ({ bottom: 32 })),
     // The Markdown source's looks only in a note; a code file gets sebaro's
     // code looks alone (spec/01 §1.8.1: a tag not listed is plain).
     syntaxHighlighting(isMarkdown ? markdownHighlight : codeHighlight),
@@ -264,6 +268,7 @@ export async function buildExtensions(path: string, hooks: EditorHooks): Promise
       decorations,
       unresolvedLinks(hooks.notePaths),
       completions(hooks),
+      selectionTools,
       keymap.of([
         { key: "Mod-b", run: (view) => wrapSelection("**")(view) },
         { key: "Mod-i", run: (view) => wrapSelection("_")(view) },

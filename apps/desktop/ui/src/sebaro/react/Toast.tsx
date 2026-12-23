@@ -9,9 +9,9 @@ type Props = {
   onHide(): void;
 };
 
-const STAY = 6000;
+const STAY = 10_000;
 
-/** The toast: the sentence of a result, with „Rückgängig“ where it can be taken back. It stays 6 s, counted anew
+/** The toast: the sentence of a result, with „Rückgängig“ where it can be taken back. It stays 10 s, counted anew
  *  after the pointer was over it or the focus inside; Escape closes it unless a dialog or popover is open. */
 export function Toast({ id, message, undoWord, onHide }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -19,7 +19,7 @@ export function Toast({ id, message, undoWord, onHide }: Props) {
   const [written, setWritten] = useState<Message | null>(null);
   const [held, setHeld] = useState(false);
 
-  // `onHide` keeps its identity while a toast shows (a store's action does): a new function counts the 6 s anew
+  // `onHide` keeps its identity while a toast shows (a store's action does): a new function counts the 10 s anew
   const hide = useCallback(() => {
     // focus inside the toast goes back to where it was, else to the content: never to nowhere
     if (ref.current?.contains(document.activeElement)) {

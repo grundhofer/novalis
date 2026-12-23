@@ -557,7 +557,7 @@ export const useEditorSave = create<EditorSaveState>((set, get) => ({
     const doc = get().docs[path];
     if (!doc) return;
     // Reload discards the conflict copy: the user chose the disk version.
-    if (doc.writePath !== doc.path) await unwrap(commands.trash(doc.writePath));
+    if (doc.writePath !== doc.path) await unwrap(commands.trash(doc.writePath, false));
     const file = await unwrap(commands.readFile(path));
     // The user chose the disk version; whatever the buffer holds goes with
     // the view that is about to be rebuilt.
@@ -592,7 +592,7 @@ export const useEditorSave = create<EditorSaveState>((set, get) => ({
     }
     const precondition = await unwrap(commands.writeFile(path, doc.text, null));
     useVault.getState().touch(path, precondition);
-    if (doc.writePath !== doc.path) await unwrap(commands.trash(doc.writePath));
+    if (doc.writePath !== doc.path) await unwrap(commands.trash(doc.writePath, false));
     const latest = get().flush(path) ?? doc.text;
     set((s) => {
       const current = s.docs[path];

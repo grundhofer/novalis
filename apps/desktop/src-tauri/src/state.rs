@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use novalis_core::settings::{Appearance, Language, Settings, Tone};
+use novalis_core::settings::{Appearance, Language, Settings};
 use novalis_core::vault::fs::Precondition;
 
 use crate::cache::CacheHandle;
@@ -93,7 +93,7 @@ pub struct BoardRead {
 pub struct MenuShape {
     pub language: Language,
     pub appearance: Appearance,
-    pub tone: Tone,
+    pub light: bool,
     pub spellcheck: bool,
     pub reduce_motion: bool,
     pub sidebar_visible: bool,
@@ -128,7 +128,20 @@ pub struct AppState {
     /// Serializes read-modify-write updates to `settings.json` so concurrent
     /// `settings_set` and `open_vault` calls cannot lose each other's changes.
     settings_lock: Mutex<()>,
+    /// What went to the Trash last and „Rückgängig“ can put back (ADR-0060).
+    trashed: Mutex<Option<Trashed>>,
     config_dir: PathBuf,
+}
+
+/// The last thing that went to the Trash (ADR-0060). The Trash keeps it
+/// either way; this is what brings it back without a visit there.
+#[derive(Debug)]
+pub struct Trashed {
+    /// Where it was.
+    pub path: PathBuf,
+    /// The copy to put back, in [`AppState::undo_dir`]; `None` for an empty
+    /// folder, which is made again.
+    pub copy: Option<PathBuf>,
 }
 
 impl AppState {
@@ -149,8 +162,25 @@ impl AppState {
             window: Mutex::new(None),
             external: Mutex::new(None),
             settings_lock: Mutex::new(()),
+            trashed: Mutex::new(None),
             config_dir,
         }
+    }
+
+    /// Where the one copy for „Rückgängig“ lies (ADR-0060).
+    pub fn undo_dir(&self) -> PathBuf {
+        self.config_dir.join("undo")
+    }
+
+    /// Drop the copy of the last trashed file: the next one takes its place,
+    /// and none outlives the app (called at the start too, after a crash).
+    pub fn forget_trashed(&self) {
+        self.trashed_lock().take();
+        let _ = std::fs::remove_dir_all(self.undo_dir());
+    }
+
+    pub fn trashed_lock(&self) -> std::sync::MutexGuard<'_, Option<Trashed>> {
+        self.trashed.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Whether this is the first quit request; a second one must not start

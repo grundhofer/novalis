@@ -39,7 +39,7 @@ function neighbourOf(own: Element): HTMLElement | null {
  * text in `text`, a hairline frame, no fill and no coloured edge; the text
  * wraps (ZUG-09). A callout of one sentence without a title starts with its
  * kind's word, „Hinweis:“, „Achtung:“, „Fehler:“ (`sb-callout__kind`,
- * NV-I10). Its actions are secondary actions, never the lime one (AKT-01),
+ * NV-I10). Its actions are secondary actions, never the primary one (AKT-01),
  * in `sb-callout__actions`, „Ausblenden“ (`sb-callout__hide`, `close--16`)
  * last (D102 (39)); a press on it with the focus inside hands the focus to
  * the next control after the callout, else the one before (spec/02 §3.11),

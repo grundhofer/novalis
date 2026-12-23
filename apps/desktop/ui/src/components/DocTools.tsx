@@ -34,9 +34,10 @@ const keepFocus = (event: MouseEvent) => event.preventDefault();
  * Bold, Italic, Link; Heading 1–3, List, Task, Code, Quote; Find; text size
  * smaller and larger. Link, Code, Quote, Find and the text size are icon
  * tools (`link`, `code`, `quote`, `search`, and `zoom-out` / `zoom-in`,
- * which sebaro's reader gives the same ⌘− / ⌘+, §4.25.3); the others are
- * compact text actions with their word until sebaro has their icons (#75),
- * so the switch is the row's one outlined button (#94). A note's preview
+ * which sebaro's reader gives the same ⌘− / ⌘+, §4.25.3); Bold and Italic
+ * are their letter (ADR-0060), the others their word until sebaro has their
+ * icons (#75). The tools for a selection stand at the selection too
+ * (editor/selectionTools.ts). A note's preview
  * is the editor's live preview (ADR-0059), so the format tools stay on in
  * it; they are off only for a file the editor cannot write (#74). The text
  * size tools are off at the smallest and largest size (spec/02 §4.19).
@@ -56,7 +57,7 @@ export default function DocTools() {
   // A format writes into the text: not into a file the editor cannot write.
   // A note's preview is written in (ADR-0059); only a note has formats.
   const formatsOff = readOnly;
-  const format = (id: string, command: string, label: string, look: { icon: "link" | "code" | "quote" } | { word: string }) => (
+  const format = (id: string, command: string, label: string, look: { icon: "link" | "code" | "quote" } | { word: string; look?: "bold" | "italic" }) => (
     <Tool
       id={`${uid}-${id}`}
       {...look}
@@ -85,8 +86,8 @@ export default function DocTools() {
         <>
           <span className="sb-doc-bar__sep" aria-hidden="true" />
           <div className="nv-doc-tools__group" onMouseDown={keepFocus}>
-            {format("bold", "markdown.bold", t("menu.edit.bold"), { word: t("menu.edit.bold") })}
-            {format("italic", "markdown.italic", t("menu.edit.italic"), { word: t("menu.edit.italic") })}
+            {format("bold", "markdown.bold", t("menu.edit.bold"), { word: t("editor.tools.bold"), look: "bold" })}
+            {format("italic", "markdown.italic", t("menu.edit.italic"), { word: t("editor.tools.italic"), look: "italic" })}
             {format("link", "markdown.link", t("menu.edit.insertLink"), { icon: "link" })}
           </div>
           <span className="sb-doc-bar__sep" aria-hidden="true" />

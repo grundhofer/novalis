@@ -13,13 +13,13 @@
 //! so a menu click and the matching chord dispatch the same UI command.
 //!
 //! The menu carries no state of its own: it is rebuilt whenever a setting that
-//! it displays changes (appearance, tone, language, spellcheck, sidebar/board
+//! it displays changes (appearance, light, language, spellcheck, sidebar/board
 //! visibility, the sidebar width's check) or an item gains or loses its
 //! target ([`has_target`]), which is cheaper and less error-prone than
 //! mutating items in place. The one exception is a click on a choice that is
 //! already checked ([`check_again`]).
 
-use novalis_core::settings::{Appearance, Language, Settings, Tone};
+use novalis_core::settings::{Appearance, Language, Settings};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::time::Duration;
@@ -468,22 +468,6 @@ pub fn layout(settings: &Settings, flags: MenuFlags) -> Vec<Group> {
             "",
         ),
     ];
-    // sebaro's „Farbton: Kühl · Warm“ right after „Hell oder Dunkel“
-    // (FAR-15, D102 (8), spec/11 §1a, ADR-0051).
-    let tone = vec![
-        Check(
-            "settings.tone.cool",
-            t("settings.tone.cool"),
-            settings.tone == Tone::Cool,
-            "",
-        ),
-        Check(
-            "settings.tone.warm",
-            t("settings.tone.warm"),
-            settings.tone == Tone::Warm,
-            "",
-        ),
-    ];
     let language = vec![
         Check(
             "settings.language.system",
@@ -551,7 +535,8 @@ pub fn layout(settings: &Settings, flags: MenuFlags) -> Vec<Group> {
         pre(Predefined::Fullscreen, t("menu.view.fullScreen")),
         Separator,
         Submenu(t("menu.view.appearance"), appearance),
-        Submenu(t("menu.view.tone"), tone),
+        // sebaro's switch for the light on the main action (ADR-0060).
+        Check("settings.light", t("menu.view.light"), settings.light, ""),
         Check(
             "settings.reduceMotion",
             t("menu.view.reduceMotion"),
@@ -858,11 +843,10 @@ pub fn install(
 }
 
 /// The check items that are one choice of several: View ▸ Appearance,
-/// View ▸ Tone, View ▸ Language and View ▸ Sidebar Width (spec/09 §13.1,
+/// View ▸ Language and View ▸ Sidebar Width (spec/09 §13.1,
 /// ADR-0051).
 fn is_choice(id: &str) -> bool {
     id.starts_with("settings.appearance.")
-        || id.starts_with("settings.tone.")
         || id.starts_with("settings.language.")
         || SIDEBAR_WIDTHS.iter().any(|&(item, _, _)| item == id)
 }
@@ -1045,7 +1029,7 @@ mod tests {
             [
                 "|",
                 "menu.view.appearance",
-                "menu.view.tone",
+                "settings.light",
                 "settings.reduceMotion"
             ]
         );
@@ -1373,7 +1357,7 @@ mod tests {
         assert!(!is_choice("settings.reduceMotion"));
         assert!(!is_choice("board.toggle"));
         assert!(is_choice("settings.appearance.dark"));
-        assert!(is_choice("settings.tone.warm"));
+        assert!(!is_choice("settings.light"));
         assert!(is_choice("settings.language.de"));
         assert!(!is_choice("settings.spellcheck"));
         assert!(!is_choice("sidebar.toggle"));

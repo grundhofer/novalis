@@ -15,7 +15,7 @@ vi.mock("../i18n", () => ({ setLocale: vi.fn().mockResolvedValue(undefined) }));
 const settings = {
   language: "en",
   appearance: "light",
-  tone: "cool",
+  light: true,
   editor: { fontSize: 16 },
   spellcheck: true,
   reduceMotion: false,
@@ -76,37 +76,52 @@ describe("the sidebar over a narrow window", () => {
   });
 });
 
-// sebaro's „Farbton“ (FAR-15, ADR-0051): warm stamps `data-sb-tone`, cool
-// removes it, and the choice goes to settings.json alone.
-describe("the tone", () => {
+// The light behind the main action (ADR-0060): off stamps sebaro's
+// `data-sb-light="off"`, on removes it, and the choice goes to settings.json.
+describe("the light", () => {
   const root = document.documentElement;
 
-  it("stamps data-sb-tone only when warm", () => {
-    useUi.getState().hydrate({ ...settings, tone: "warm" }, {} as UiStateDto, "en");
-    expect(root.getAttribute("data-sb-tone")).toBe("warm");
+  it("stamps data-sb-light only when off", () => {
+    useUi.getState().hydrate({ ...settings, light: false }, {} as UiStateDto, "en");
+    expect(root.getAttribute("data-sb-light")).toBe("off");
     useUi.getState().hydrate(settings, {} as UiStateDto, "en");
-    expect(root.hasAttribute("data-sb-tone")).toBe(false);
+    expect(root.hasAttribute("data-sb-light")).toBe(false);
   });
 
-  it("is set through settings_set with only the tone in the patch", async () => {
+  it("is set through settings_set with only the light in the patch", async () => {
     const settingsSet = vi.fn().mockReturnValue("pending");
     Object.assign(commands, { settingsSet });
-    vi.mocked(unwrap).mockResolvedValueOnce({ ...settings, tone: "warm" } as never);
-    await useUi.getState().setTone("warm");
+    vi.mocked(unwrap).mockResolvedValueOnce({ ...settings, light: false } as never);
+    await useUi.getState().setLight(false);
     expect(settingsSet).toHaveBeenCalledWith({
       language: null,
       appearance: null,
-      tone: "warm",
+      light: false,
       fontSize: null,
       spellcheck: null,
       reduceMotion: null,
     });
-    expect(root.getAttribute("data-sb-tone")).toBe("warm");
-    expect(useUi.getState().settings?.tone).toBe("warm");
+    expect(root.getAttribute("data-sb-light")).toBe("off");
+    expect(useUi.getState().settings?.light).toBe(false);
 
     vi.mocked(unwrap).mockResolvedValueOnce(settings as never);
-    await useUi.getState().setTone("cool");
-    expect(root.hasAttribute("data-sb-tone")).toBe(false);
+    await useUi.getState().setLight(true);
+    expect(root.hasAttribute("data-sb-light")).toBe(false);
+  });
+
+  it("shines for 1.2 s after a note was made, counted from the last one", () => {
+    vi.useFakeTimers();
+    try {
+      useUi.getState().showCreated();
+      vi.advanceTimersByTime(1000);
+      useUi.getState().showCreated();
+      vi.advanceTimersByTime(1000);
+      expect(useUi.getState().created).toBe(true);
+      vi.advanceTimersByTime(200);
+      expect(useUi.getState().created).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -173,7 +188,7 @@ describe("the appearance and motion attributes", () => {
     expect(settingsSet).toHaveBeenCalledWith({
       language: null,
       appearance: null,
-      tone: null,
+      light: null,
       fontSize: null,
       spellcheck: null,
       reduceMotion: false,

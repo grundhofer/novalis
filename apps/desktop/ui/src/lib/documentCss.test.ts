@@ -62,8 +62,8 @@ describe("the dress of a book chapter and a Word document", () => {
     expect(row?.[1]).toContain("font-size: 1em;");
     expect(row?.[1]).toContain("font-weight: var(--sb-type-body-strong-weight);");
     expect(row?.[1]).toContain("border-block-end-color: var(--sb-color-border);");
-    // Only the column heads get the strong line.
-    expect(DOCUMENT_CSS.match(/border-strong/g)).toHaveLength(1);
+    // Only the column heads get the strong line; the other one is a quote's.
+    expect(DOCUMENT_CSS.match(/border-block-end[^;]*border-strong/g)).toHaveLength(1);
   });
 
   // sebaro's :focus-visible ring stops at the shadow root: a link, a code

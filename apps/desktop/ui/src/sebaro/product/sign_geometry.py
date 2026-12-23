@@ -2,9 +2,8 @@
 
 What tools/signs.py (the registry, its measures and the screening; Pillow and fontTools) and tools/product_kit.py (a
 product's outputs from its own declaration; standard library, shipped with a copy later as product/sign_geometry.py)
-share: SVG path data, a sign as stroked and filled paths on the 24-unit grid with its stroke masters, and the tile
-with the fixed foot (D143/D144). The code was moved out of signs.py, which imports every name back, so
-`signs.Glyph`, `signs.flatten`, `signs.foot_tile` and the others are what they were. No command line: this is a module.
+share: SVG path data, a sign as stroked and filled paths on the 24-unit grid with its stroke masters, and the lit
+tile. signs.py imports every name back (`signs.Glyph`, `signs.flatten`, …). No command line: this is a module.
 
 Path data is read by `path_events`, a port of fontTools 4.55.3 `svgLib/path/parser.py` (MIT; after svg.path by
 Lennart Regebro, MIT): the same events, floats and error texts as fontTools. Arcs are sebaro's own code (`_arc_cubics`,
@@ -396,6 +395,7 @@ class Part:
     cap: str = "round"
     join: str = "round"
     fill_rule: str = "nonzero"
+    accent: bool = False       # this path carries the app colour (V5: the moment the product is about)
     subpaths: list = dataclasses.field(default_factory=list, repr=False)
 
     def scaled(self, k: float) -> "Part":
@@ -444,15 +444,17 @@ class Glyph:
         m = 0.0 if m <= BOX_TOL else m
         return (-m, -m, BOX + 2 * m)
 
-    def svg_elements(self, colour: str = "currentColor", precision: int = 3) -> str:
+    def svg_elements(self, colour: str = "currentColor", precision: int = 3, accent: str | None = None) -> str:
+        """The paths in `colour`; those marked accent in `accent` when it is given (without it: a sign in one colour)."""
         els = []
         for p in self.parts:
+            c = accent if p.accent and accent else colour
             if p.paint == "stroke":
-                els.append(f'<path d="{esc(p.d)}" fill="none" stroke="{colour}" stroke-width="{fmt(p.width, precision)}" '
+                els.append(f'<path d="{esc(p.d)}" fill="none" stroke="{c}" stroke-width="{fmt(p.width, precision)}" '
                            f'stroke-linecap="{p.cap}" stroke-linejoin="{p.join}"/>')
             else:
                 rule = ' fill-rule="evenodd"' if p.fill_rule == "evenodd" else ""
-                els.append(f'<path d="{esc(p.d)}" fill="{colour}"{rule}/>')
+                els.append(f'<path d="{esc(p.d)}" fill="{c}"{rule}/>')
         return "".join(els)
 
     def svg(self, *, colour: str = "currentColor", title: str | None = None, view: tuple | None = None) -> str:
@@ -536,7 +538,7 @@ def part_from_json(obj: Any, where: str, defaults: dict) -> tuple[Part | None, l
     probs: list[str] = []
     if not isinstance(obj, dict):
         return None, [f"{where}: a glyph path must be an object"]
-    unknown = set(obj) - {"d", "paint", "width", "cap", "join", "fillRule"}
+    unknown = set(obj) - {"d", "paint", "width", "cap", "join", "fillRule", "part"}
     if unknown:
         probs.append(f"{where}: unknown keys {sorted(unknown)}")
     paint = obj.get("paint")
@@ -557,6 +559,8 @@ def part_from_json(obj: Any, where: str, defaults: dict) -> tuple[Part | None, l
         probs.append(f"{where}: join must be one of {JOINS}, got {join!r}")
     if rule not in ("nonzero", "evenodd"):
         probs.append(f"{where}: fillRule must be nonzero or evenodd, got {rule!r}")
+    if obj.get("part", "accent") != "accent":
+        probs.append(f"{where}: part can only be \"accent\", got {obj['part']!r}")
     if paint == "fill" and any(k in obj for k in ("width", "cap", "join")):
         probs.append(f"{where}: width/cap/join belong to stroked paths only")
     if paint == "stroke" and "fillRule" in obj:
@@ -567,7 +571,7 @@ def part_from_json(obj: Any, where: str, defaults: dict) -> tuple[Part | None, l
         subs = flatten(d)
     except ValueError as exc:
         return None, [f"{where}: {exc}"]
-    return Part(d.strip(), paint, float(width), cap, join, rule, subs), []
+    return Part(d.strip(), paint, float(width), cap, join, rule, "part" in obj, subs), []
 
 
 def glyph_from_json(obj: Any, where: str, defaults: dict) -> tuple[Glyph | None, list[str]]:
@@ -629,78 +633,73 @@ class Sign(SizedGlyphs):
     glyph_small: Glyph | None = None
 
 
-# ============================================================================= the tile with the fixed foot
+# ============================================================================= the blue tile
 
-# D143/D144, bogen2.py t2("fuss"): one geometry source, in the visible 72-unit tile. Each form is (symbol box x, y,
-# edge, line top, line bottom, band top); the band is painted over the line's last 0.5 units against a raster seam.
-# 2026-11-28 (the owner: the lime foot took too much room): the band is 13.5 high instead of 18.5. The visible
-# line is 3 units from 32 px (2 px at 48 px, band 9 px) and 4.5 below 32 px (1 px at 16 px, band 3 px), both on the
-# pixel grid of those sizes. The symbol keeps its edge and moves down with the line: 0.47 of the free height above
-# the line stays above the symbol, as before.
-FOOT_LAYOUT = {"base": (17.4, 8.6, 37.2, 55.5, 59.0, 58.5),
-               "small": (16.2, 6.9, 39.6, 54.0, 59.0, 58.5)}
+# One geometry source for every app icon: the visible 72-unit tile. The edge of the 24-unit sign box, centred:
+# base on the rounded tile, small below 32 px, adaptive on the launcher canvas, whose mask may be a circle.
+SIGN_EDGE = {"base": 44.64, "small": 54.0, "adaptive": 39.0}
+TILE, CANVAS = 72, 108
 
-
-def foot_max_radius() -> float:
-    """The largest tile radius (a share of the edge) a foot tile can take: the line is an unclipped rect and the band
-    path starts its arcs at 72 - r, so both stripes must end above the bottom arcs (13/72, about 0.18, since
-    2026-11-28)."""
-    return min(72 - max(form[4], form[5]) for form in FOOT_LAYOUT.values()) / 72
+# The ground's light comes from below: an ellipse as shares of the tile (centre x, y, radii) and the place of the
+# middle stop. The only gradient a sign file may hold (product_kit refuses every other paint server).
+GROUND_LIGHT = {"cx": 0.5, "cy": 1.12, "rx": 1.2, "ry": 0.9, "middle": 0.46}
+GROUND_ID = "sb-ground"
+GROUND_STOPS = ("light", "middle", "edge")
 
 
-def resolve_foot(config: dict, tokens: dict | None) -> dict:
-    """Brand opt-in names generated tokens, never colours or mode-dependent roles."""
-    if (not isinstance(config, dict) or set(config) != {"band", "line"}
-            or any(not isinstance(v, str) for v in config.values())):
-        raise ValueError("signs.foot must contain band and line token names")
-    values = (tokens or {}).get("signFoot", {})
-    if any(config[k] not in values for k in ("band", "line")):
-        raise ValueError("signs.foot needs generated signFoot tokens (TOKEN-CONTRACT 1.11)")
-    out = {k: values[config[k]] for k in ("band", "line")}
-    if any(not isinstance(v, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", v) for v in out.values()):
-        raise ValueError("signFoot colours must be opaque six-digit hex tokens")
-    return out
+def resolve_ground(tokens: dict | None) -> dict:
+    """The ground's three colours from dist/tokens.json (signGround)."""
+    out = (tokens or {}).get("signGround")
+    if (not isinstance(out, dict) or set(out) != set(GROUND_STOPS)
+            or any(not isinstance(v, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", v) for v in out.values())):
+        raise ValueError("signGround needs light, middle and edge as opaque six-digit hex tokens")
+    return {k: out[k] for k in GROUND_STOPS}
 
 
-def foot_elements(foot: dict, *, small: bool = False, adaptive: bool = False, mono: str | None = None) -> str:
-    """Full-bleed background paints; monochrome keeps the band and leaves the line as a gap."""
-    _, _, _, top, bottom, band = FOOT_LAYOUT["small" if small else "base"]
-    offset, width, end = (18, 108, 108) if adaptive else (0, 72, 72)
-    if mono is not None:
-        return f'<rect y="{fmt(band + offset)}" width="{width}" height="{fmt(end - band - offset)}" fill="{mono}"/>'
-    return (f'<rect y="{fmt(top + offset)}" width="{width}" height="{fmt(bottom-top)}" fill="{foot["line"]}"/>'
-            f'<rect y="{fmt(band + offset)}" width="{width}" height="{fmt(end-band-offset)}" fill="{foot["band"]}"/>')
+def ground_box(adaptive: bool) -> tuple[float, float, float, float]:
+    """(cx, cy, rx, ry) of the light in units of the drawing; on the launcher canvas it belongs to the middle 72 dp."""
+    o = (CANVAS - TILE) / 2 if adaptive else 0
+    g = GROUND_LIGHT
+    return o + g["cx"] * TILE, o + g["cy"] * TILE, g["rx"] * TILE, g["ry"] * TILE
 
 
-def foot_symbol(p: SizedGlyphs | Glyph, colour: str, *, small: bool = False, grammar: StrokeMasters | None = None,
-                adaptive: bool = False) -> str:
-    x, y, size, *_ = FOOT_LAYOUT["small" if small else "base"]
-    offset = 18 if adaptive else 0
+def ground_defs(ground: dict, *, adaptive: bool = False, key: str = "") -> str:
+    """The gradient's definition. The id says which of the two drawings it belongs to and, in a tile that is inlined into a
+    page, whose (`key`), so several can stand in one page."""
+    cx, cy, rx, ry = ground_box(adaptive)
+    stops = zip((0, GROUND_LIGHT["middle"], 1), (ground[k] for k in GROUND_STOPS))
+    return (f'<defs><radialGradient id="{ground_id(adaptive, key)}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" '
+            f'gradientTransform="translate({fmt(cx)} {fmt(cy)}) scale({fmt(rx)} {fmt(ry)})">'
+            + "".join(f'<stop offset="{fmt(o)}" stop-color="{c}"/>' for o, c in stops) + "</radialGradient></defs>")
+
+
+def ground_id(adaptive: bool, key: str = "") -> str:
+    return GROUND_ID + ("-canvas" if adaptive else "") + (f"-{key}" if key else "")
+
+
+def ground_elements(ground: dict, *, adaptive: bool = False, radius: float = 0.0, key: str = "") -> str:
+    """The lit ground: full bleed on the launcher canvas, or the tile with its corners. The colour behind the url() is
+    for an icon inlined twice in one page: both share the id, and a browser that finds the first one in a hidden
+    subtree paints neither (Chromium, Firefox)."""
+    edge = CANVAS if adaptive else TILE
+    corner = f' rx="{fmt(radius * TILE, 4)}"' if radius and not adaptive else ""
+    fallback = ground["middle"]
+    return (ground_defs(ground, adaptive=adaptive, key=key)
+            + f'<rect width="{edge}" height="{edge}"{corner} fill="url(#{ground_id(adaptive, key)}) {fallback}"/>')
+
+
+def sign_elements(p: SizedGlyphs | Glyph, colour: str, accent: str | None = None, *, small: bool = False,
+                  grammar: StrokeMasters | None = None, adaptive: bool = False, edge: float | None = None) -> str:
+    """The sign centred on the tile (or the canvas), white with its accent part in the app colour."""
+    size = edge or SIGN_EDGE["small" if small else "adaptive" if adaptive else "base"]
+    o = ((CANVAS if adaptive else TILE) - size) / 2
     gl = p if isinstance(p, Glyph) else (p.glyph_at(grammar, 16) if small and grammar else p.glyph)
-    return (f'<g transform="translate({fmt(x+offset)} {fmt(y+offset)}) scale({fmt(size/BOX)})">'
-            f'{gl.svg_elements(colour)}</g>')
+    return (f'<g transform="translate({fmt(o)} {fmt(o)}) scale({fmt(size / BOX, 5)})">'
+            f'{gl.svg_elements(colour, accent=accent)}</g>')
 
 
-def foot_tile(p: SizedGlyphs | Glyph, foot: dict, tile: str, ink: str, radius: float, *, small: bool = False,
-              grammar: StrokeMasters | None = None, mono: str | None = None) -> str:
-    """A 72-unit rounded tile; bottom arcs cut the band exactly like the tile's mask.
-
-    Explicit path geometry keeps the result inside the Android VectorDrawable SVG subset.
-    Foot tiles require radius <= foot_max_radius(), so both stripes end above the bottom arcs.
-    """
-    _, _, _, top, bottom, band = FOOT_LAYOUT["small" if small else "base"]
-    r = radius * 72
-    if radius > foot_max_radius():
-        raise ValueError(f"foot tile radius must be <= {foot_max_radius() * 72:g}/72")
-    band_path = (f"M0 {fmt(band)}H72V{fmt(72-r)}Q72 72 {fmt(72-r)} 72H{fmt(r)}Q0 72 0 {fmt(72-r)}Z"
-                 if r else f"M0 {fmt(band)}H72V72H0Z")
-    # Quadratic corners would differ from rect rx; use exact circular arcs instead.
-    if r:
-        band_path = (f"M0 {fmt(band)}H72V{fmt(72-r)}A{fmt(r)} {fmt(r)} 0 0 1 {fmt(72-r)} 72"
-                     f"H{fmt(r)}A{fmt(r)} {fmt(r)} 0 0 1 0 {fmt(72-r)}Z")
-    if mono is not None:
-        return f'<path d="{band_path}" fill="{mono}"/>' + foot_symbol(p, mono, small=small, grammar=grammar)
-    return (f'<rect width="72" height="72" rx="{fmt(r,4)}" fill="{tile}"/>'
-            f'<rect y="{fmt(top)}" width="72" height="{fmt(bottom-top)}" fill="{foot["line"]}"/>'
-            f'<path d="{band_path}" fill="{foot["band"]}"/>'
-            f'{foot_symbol(p, ink, small=small, grammar=grammar)}')
+def sign_tile(p: SizedGlyphs | Glyph, ground: dict, ink: str, accent: str | None, radius: float, *, small: bool = False,
+              grammar: StrokeMasters | None = None, key: str = "") -> str:
+    """The whole app icon as a 72-unit tile; `key` names the gradient of one that is inlined into a page."""
+    return (ground_elements(ground, radius=radius, key=key)
+            + sign_elements(p, ink, accent, small=small, grammar=grammar))

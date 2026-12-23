@@ -559,6 +559,28 @@ function BoardSection({ board, mark, onDragOver, onDrop }: SectionProps) {
     // Cards are never deleted with their column: they become orphans and show
     // in the first column with a marker until they are moved (§8.5).
     const stranded = board.cards.filter((c) => c.column === column.id).length;
+    if (stranded === 0) {
+      // An empty column goes at once, and „Rückgängig“ puts it back in its
+      // place among the columns there are then (ADR-0060).
+      const at = board.columns.indexOf(column);
+      const write = (columns: ColumnDto[]) => useBoard.getState().setColumns(columns, board.slug);
+      void write(board.columns.filter((c) => c.id !== column.id))
+        .then(() =>
+          useUi.getState().showToast(
+            "board.columnDeleted",
+            { name: column.name },
+            {
+              labelKey: "app.undo",
+              run: async () => {
+                const now = useBoard.getState().docs[board.slug]?.columns ?? [];
+                await write([...now.slice(0, at), column, ...now.slice(at)]);
+              },
+            },
+          ),
+        )
+        .catch(report);
+      return;
+    }
     useUi.getState().ask({
       titleKey: "board.deleteColumnTitle",
       confirm: {
@@ -1150,7 +1172,7 @@ function BoardSection({ board, mark, onDragOver, onDrop }: SectionProps) {
 
                   {/* Outside the scrolling cards, so a long column never
                       scrolls it out of sight (ADR-0050); a secondary action
-                      that names its column, the lime one is the action
+                      that names its column, the primary one is the action
                       zone's „Neue Notiz“ (D102 (36)). */}
                   <button
                     className="sb-secondary-action sb-board__add"

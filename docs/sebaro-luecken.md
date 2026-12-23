@@ -953,3 +953,19 @@ Was die Notizen einem Desktop-Produkt sagen, und was novalis damit tut:
 | Filter ▸ Spalten, eine Spalte abgewählt, das Board in Ruhe | schließt | schließt |
 
 **Nicht geprüft:** die gebaute App und WebKit (die Menüs nur in Chromium); der wöchentliche Schritt in CI mit dem Secret; ob eine Tastenfolge in novalis ein Menü öffnet, während das Board noch gleitet.
+
+## Z19 Aus dem Release v5.0.0: neues Aussehen (2026-12-23)
+
+Die Kopie kommt aus sebaros Release `v5.0.0` (vorher `v3.4.0`), Profil und Pakete wie bisher. Was novalis damit tut, steht in ADR-0060.
+
+| Stelle | Was fehlt oder nicht passt | Was novalis tut · Vorschlag |
+|---|---|---|
+| `.sb-window`, Aktionszone | Die Zone steht im Fenster über die ganze Breite, unter der Seitenleiste durch. Mit Seitenleiste in voller Höhe und dem Dokument als Kachel gehört sie unter den Inhalt | `.nv-stage` in `app.css` fasst Inhalt und Zone zusammen und wiederholt die vier Regeln, die `sebaro.css` nur für `.sb-window > .sb-bottom-block` hat · Die Zone auch im Inhaltsbereich des Fensters vorsehen |
+| `.sb-window`, Licht | Der weite Schein hinter dem Hauptknopf gilt für `sb-view`, nicht für das Fenster | `.nv-stage` zeichnet ihn mit sebaros Token (`light-ready-reach`, `light-done-reach`) und derselben Formel · Den Schein für das Fenster mitliefern |
+| Editor-Theme, Grund | `sebaro-codemirror.ts` gibt Editor und Zeilennummern einen eigenen Grund. Das Licht läge dahinter unsichtbar | `app.css` nimmt beiden im `.nv-stage` den Grund · Den Grund des Editors als Token oder durchsichtig |
+| Leiste an der Markierung | sebaro hat keinen Teil für Werkzeuge, die an markiertem Text schweben | `editor/selectionTools.ts` aus Tooltip, Icon- und Textaktionen · Als Teil aufnehmen |
+| Werkzeuge ohne Icon | „Liste“ und „Aufgabe“ haben im Sprite kein Icon (#75), Fett und Kursiv auch nicht | Buchstaben F und K, sonst das Wort, ohne Linie darunter (`.nv-word-tool`) · Icons für Liste, Aufgabe, Fett, Kursiv |
+| Baumzeile, Breite | Die gefüllte Zeile steht 8 px vom Rand der Leiste und behält ihren Innenabstand, das Icon ist 24 statt 20 px. Bei 240 px Leiste fehlen dem Namen 20 px | `app.css` nimmt den Innenabstand der Zeile um 8 und 4 px zurück und setzt das Icon auf 20 px · Den Einzug der Zeile um den Abstand der Kachel kürzen |
+| Baumzeile, Datum | `__meta` schrumpft nie, also kürzt ein Datum den Namen | Nach Name sortiert weicht das Datum, sobald der Name sonst gekürzt würde · Als Regel für `data-sb-truncate` aufnehmen |
+
+**Nachtrag 2026-12-23, Release v5.0.1:** nur die Kopie, kein eigener Code geändert. **Gesehen** in der gebauten App (WebKit, macOS), mit der Kopie auf v5.0.0, einem Demo-Vault und eigenem Datenordner: Start, Baum, Notiz im Editor, „Neue Notiz“ mit Anlegen, Einstellungen, leere Boards-Ansicht, je teils dunkel, teils hell; eine `settings.json` mit `tone` wird übernommen, die übrigen Werte bleiben. **Nicht geprüft:** längeres Tippen in der gebauten App (die Fernsteuerung im Hintergrund verliert Zeichen, in v1.5.1 ebenso), ein gefülltes Board, „Rückgängig“ und die Leiste an der Markierung in WebKit.

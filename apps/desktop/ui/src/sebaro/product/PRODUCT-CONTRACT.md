@@ -1,23 +1,15 @@
 # Product declaration contract (sebaroDesign)
 
-Status: v1.4, 2026-11-15 (the tile group `placeholder`, Graphit, the starters' tile until a product picks its own:
-the kit takes it and warns, D150); previous v1.3, 2026-11-14 (the Play feature graphic `android/play-feature-1024x500.png` is an output for `android`, the
-look the owner accepted on 2026-11-14 for five Android apps; `tiles.json` 1.2 brings the font of its name; sebaro
-previous v1.2, 2026-11-12, stage 6c of the export rework, D147, D148, after the first website and
-desktop app moved: `check` compares the declaration by what it says, the small tile for web and desktop, `NOTICE.md` with the terms of
-the folder, `share` finds Playwright as the raster files do; previous v1.1, 2026-11-12, stage 6a: every profile copy
-brings the kit in `product/`, the kit writes the start of an Android app and one SVG per raster file, a renderer draws
-the raster files; v1.0, 2026-11-11, stage 2: built in the workshop, not shipped in a copy). Machine-readable twin:
-[`product.schema.json`](product.schema.json). Tools: `product_kit.py` 1.5.0 with `sign_geometry.py` (Python 3.10+,
-standard library) and `render.mjs` 1.3.1 (Node 20+, the product's own Playwright, or one a product without a
-Node project names: section 6). A profile copy carries all of them in `product/` (section 1); the maintainers of
-sebaro keep them in their repository, sebaro-foundry, as `tools/product_kit.py`, `tools/sign_geometry.py` and
+Version 2.0. Machine-readable twin: [`product.schema.json`](product.schema.json). Tools: `product_kit.py` 2.0.0 with
+`sign_geometry.py` (Python 3.10+, standard library) and `render.mjs` 1.3.1 (Node 20+, the product's own Playwright, or
+one a product without a Node project names: section 6). A profile copy carries all of them in `product/` (section 1); the
+maintainers of sebaro keep them in sebaro-foundry as `tools/product_kit.py`, `tools/sign_geometry.py` and
 `tools/product_render.mjs`, and this text as `shared/PRODUCT-CONTRACT.md`.
 
 A product declares itself in one file of its own repository, `sebaro.product.json`. The kit draws the product's sign
 tile, launcher layers, notification icon, the start of an Android app, favicon SVG, web manifest and head snippet
-from that file and from one data file of the system, and the renderer draws the raster files. The system then no
-longer needs to know the product (the product list left the system with stage 8). For the demo's samples
+from that file and from one data file of the system, and the renderer draws the raster files. The system does not
+know the product. For the demo's samples
 (`demo/products/`), `tools/brand_assets.py` draws the same outputs from `brand/signs.json` and `brand.config.json`
 through the kit's functions, and `tools/tests/test_product_kit.py` `Golden` compares the two for every sample.
 
@@ -83,19 +75,18 @@ command, `tiles` (section 9); a copy's kit does not offer it (kit 1.3.1).
 | `id` | kebab-case. The value of `data-sb-product`, part of the Android resource names (`sb_sign_<id>`, other characters become `_`) and the id in `SebaroProductInfo.kt` |
 | `name` | the product's name as it writes it: the title of the sign and tile SVGs and the manifest's `name` |
 | `shortName` | optional, default `name`: the manifest's `short_name`. Launchers cut labels longer than about 12 characters |
-| `tile` | one of the eight tile groups: `studio`, `collaboration`, `everyday`, `learning`, `tools`, `media`, `money`, `system` (palette `signTiles.groups`, D50, D51), or `placeholder` (below). The group gives the tile's ground and the sign's colour, the same in light and dark |
-| `sign.glyph` | the sign: a non-empty list of paths on the 24-unit grid, the format of `products[].glyph` in a `signs.json` (SIGNS-GUIDE section 2): `d` (SVG path data, arcs allowed), `paint` `"stroke"` or `"fill"`; strokes may set `width`, `cap`, `join`, fills `fillRule`. A stroke without `width` has the system's base stroke |
+| `tile` | the product's group by purpose, one of `studio`, `money`, `everyday`, `learning`, `media`, `collaboration`, `tools` (palette `signTiles.groups`), or `placeholder` (below). The group gives the app colour: the `accent` part of the sign and the filled part of the Spur. `studio` has none. The tile's ground is the same blue for every product |
+| `sign.glyph` | the sign: a non-empty list of paths on the 24-unit grid, the format of `products[].glyph` in a `signs.json` (SIGNS-GUIDE section 2): `d` (SVG path data, arcs allowed), `paint` `"stroke"` or `"fill"`; strokes may set `width`, `cap`, `join`, fills `fillRule`. `"part": "accent"` puts a path in the app colour; every other path is white. White shows the thing, the coloured part what the product does with it. A stroke without `width` has the system's base stroke |
 | `sign.glyphSmall` | optional simpler drawing for 24 px and below (favicon, notification icon, the small tile). Drawn at the base stroke like `glyph`: the kit applies the heavier stroke of the small sizes |
 | `web` | optional, only with `"web"` in `outputs`: `name` (the manifest's `name` where it differs from `name`), `themeColor` and `backgroundColor` (`#rrggbb`; default the system's light ground), `headThemeColor` (default `true`: the head snippet carries the two `theme-color` tags) and `manifest` |
 | `web.manifest` | Web App Manifest members written as they are (`lang`, `dir`, `id`, `start_url`, `scope`, `display`, `description`, …). Not `name`, `short_name`, `theme_color`, `background_color` or `icons`. Nothing is added: a site that is not installable says `"display": "browser"` itself |
 | `outputs` | one or more of `android`, `web`, `desktop`, each once (section 5) |
+| `profile` | optional (kit 1.6.0), all four keys: `data` (the kinds of data the product stores, each `{"de": …, "en": …}` as a privacy text names them; `[]` for none), `permissions` (the release's Android permissions by their short names, `POST_NOTIFICATIONS`, libraries included; `[]` for none), `backup` (`true` when the product writes a backup or export file the person keeps elsewhere) and `network` (`true` when the product itself sends or fetches over the network). The kit draws nothing from it and leaves it out of the declaration's meaning (section 7): adding it makes no folder stale. `tools/steckbrief.py` of the maintainers writes a privacy block DE+EN and the frame of the store texts from it |
 | `$schema`, `$comment` | optional strings |
 
-**The placeholder group (D150).** `placeholder` (Graphit) is the tile of the guide's starters, a neutral that no
-purpose group and no role uses, so a new product's tile and product area do not look like cobalt, which marks the
-selected place, links and focus (core rule 4). It is no purpose group: a product picks its real group before its
-first release. Until then `build` and `check` draw it like any group and print a `warning:` line that names the fix
-(set `tile` to the product's own group, then run `build` again); the warning does not change the exit code.
+**The placeholder group (D150).** `placeholder` is for the starters: it has no app colour, so the sign is all white. A
+product picks its real group before its first release. Until then `build` and `check` print a `warning:` line that names
+the fix (set `tile` to the product's own group, then run `build` again); the warning does not change the exit code.
 
 **Why the sign is a glyph list and not an SVG file.** The geometry code draws exactly this list
 (`sign_geometry.glyph_from_json`), so nothing is lost on the way in. An SVG would pass through `signs.py glyph`, which
@@ -107,7 +98,7 @@ the list by hand, or asks for it.
 
 ## 3 Rules the schema cannot say (the kit checks them)
 
-- `tile` is a group of the copy's `product/tiles.json`. The schema lists sebaro's eight and `placeholder`.
+- `tile` is a group of the copy's `product/tiles.json`. The schema lists sebaro's groups.
 - A stroke's `width` is greater than 0. `width`, `cap` and `join` belong to strokes, `fillRule` to fills.
 - Every `d` parses and draws something.
 - The ink of `glyph` and of `glyphSmall`, stroke included, stays inside the 24-unit box at the base stroke (tolerance
@@ -126,12 +117,11 @@ What the kit needs of a system, written by `product_kit.py tiles` (`tiles_doc`).
 
 | Key | From |
 |---|---|
-| `format` | `"1.2"` |
+| `format` | `"2.0"` |
 | `system` | `meta.slug` of `dist/tokens.json` |
-| `groups.<id>` | `signTiles.<id>` of `dist/tokens.json`: `tile`, `glyph`, `css` (the custom property of the ground; the sign's is `<css>-glyph`), `kotlin`. Not the group's product list |
-| `foot` | `band` and `line`: the `signFoot` tokens that `signs.foot` of `brand.config.json` names |
+| `groups.<id>` | `signTiles.<id>` of `dist/tokens.json`: `accent` (the part of the sign), `track` (`light`, `dark`: the Spur), `css` (the custom property of the Spur's colour), `kotlin`; the colours and `css` are `null` in a group without an app colour |
+| `ground` | `signGround` of `dist/tokens.json`: `light`, `middle`, `edge` |
 | `grounds` | `color.bg` light and dark (the splash ground, `theme_color`) |
-| `tones` | per tone variant whose ground differs (`variants.<tone>.<mode>.bg`): `light`, `dark` |
 | `tile.radius` | `signs.tile.radius` of `brand.config.json` |
 | `sign` | `grammar.stroke` and `grammar.strokeBySize` of `brand/signs.json` |
 | `notification.paddingDp` | `signs.notification.paddingDp` |
@@ -139,12 +129,9 @@ What the kit needs of a system, written by `product_kit.py tiles` (`tiles_doc`).
 | `font` | the name font of the Play feature graphic (section 6), from `fonts/fonts.json` and the generated `fonts/fonts.css`: the upright web face of the family whose roles include `display`: `family`, `weight` (its range, `[400, 700]` for the variable sebaro Sans), `format`, `file` (its path in a web copy) and `data`, the file as base64 (kit 1.3.0) |
 | `kotlin.package` | the package of `dist/SebaroTheme.kt` |
 
-`format` is `"1.2"` since kit 1.3.0 (`font` is new; `"1.1"` since kit 1.1.0, `raster`); the kit reads the format it was
-shipped with.
-
-The kit draws one form only: the tile with the fixed foot of D143/D144, tile colours by group, the tile favicon.
-`tiles` refuses a system whose brand config says otherwise (`signs.tile.source` not `signTiles`, no `signs.foot`, a
-`signs.code`, a glyph favicon). The radius, the padding and the stroke are read as written, without defaults.
+The kit reads the format it was shipped with. `tiles` refuses a system whose brand config or tokens give another form of
+the tile (`signs.tile.source` not `signTiles`, no `signGround`, a `signs.code`, a glyph favicon). The radius, the padding
+and the stroke are read as written, without defaults.
 
 ## 5 Outputs
 
@@ -152,47 +139,38 @@ All paths are relative to `--out`. Every file below is text and is produced with
 
 | Output | With | What |
 |---|---|---|
-| `android/res/drawable/ic_launcher_background.xml`, `…_foreground.xml`, `…_monochrome.xml` | `android` | the adaptive launcher layers on the 108-dp canvas: the tile's ground with line and band, full bleed; the sign; sign and band in one colour |
+| `android/res/drawable/ic_launcher_background.xml`, `…_foreground.xml`, `…_monochrome.xml` | `android` | the adaptive launcher layers on the 108-dp canvas: the lit blue ground, full bleed; the sign, white with its part in the app colour; the sign in one colour |
 | `android/res/mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml` | `android` | the adaptive icon of the three layers |
 | `android/res/drawable/ic_stat_notify.xml` | `android` | the notification small icon: the sign alone, 24-px stroke master, white |
 | `android/res/drawable/sb_sign_<id>.xml`, `sb_sign_<id>_small.xml` | `android` | the complete tile in its fixed colours, 72 dp, base form and the form below 32 px (`SbSignTile`) |
 | `android/res/values/sebaro_splash.xml`, `values-night/sebaro_splash.xml` | `android` | `@color/sebaro_splash_background`: the system's ground per scheme |
-| `android/res/drawable/sb_symbol_<id>.xml` | `android` | the start symbol: the bare sign in the sign colour of its tile group, 96 dp, no tile and no foot. `SbStartSymbol` reads it by this name from the app's resources |
-| `android/res/drawable/sb_splash_symbol_<id>.xml` | `android` | the same sign in the middle third of a 288-dp field, for the platform splash of API 31 and later |
-| `android/res/values/sebaro_start.xml` | `android` | `@color/sebaro_start_background`: the tile colour of the product's group |
-| `android/res/values-v31/sebaro_start.xml`, `android/res/values/sebaro_start_theme.xml` | `android` | `Theme.Sebaro.Start` on the copy's `Theme.Sebaro`: with the platform splash (ground and splash symbol) from API 31, the ground alone before |
+| `android/res/drawable/sb_splash_symbol_<id>.xml` | `android` | the app icon (the blue tile with its sign) in the middle of a 288-dp field, for the platform splash of API 31 and later |
+| `android/res/values-v31/sebaro_start.xml`, `android/res/values/sebaro_start_theme.xml` | `android` | `Theme.Sebaro.Start` on the copy's `Theme.Sebaro`: with the platform splash (the system's ground and the splash symbol) from API 31, the ground alone before |
 | `android/kotlin/SebaroProductInfo.kt` | `android` | `val AppProduct = SebaroProduct("<id>", SebaroSignTile.<Group>)` in `<package>.product` |
 | `web/icon.svg` | `web` | the favicon: the small tile, drawn for 16 px |
 | `web/manifest.webmanifest`, `web/manifest.snippet.json` | `web` | the manifest (names, `web.manifest`, colours, icons) and its short form for merging |
-| `web/head.snippet.html` | `web` | four link tags and, unless `headThemeColor` is false, the two `theme-color` tags with `data-sb-tone-<tone>` |
-| `web/theme-color.json` | `web` | the grounds and tone grounds the tags are made from; `headTags` says whether the snippet carries them |
+| `web/head.snippet.html` | `web` | four link tags and, unless `headThemeColor` is false, the two `theme-color` tags |
+| `web/theme-color.json` | `web` | the two grounds the tags are made from; `headTags` says whether the snippet carries them |
 | `sign/sign.svg`, `sign/sign-small.svg` | `web` or `desktop` | the sign alone in `currentColor`: base master, and the 16-px master for 16 to 24 px |
 | `sign/tile.svg` | `web` or `desktop` | the tile, 72 × 72, fixed colours: its base form, **for 32 px and above** |
-| `sign/tile-small.svg` | `web` or `desktop` | the tile's small form, **for below 32 px** (kit 1.2.0): the small sign (`glyphSmall` where the declaration has one) with the 16-px stroke master and the heavier foot, in the same 72 × 72 frame. The drawing of the favicon and of Android's `sb_sign_<id>_small` |
-| `sign/product.css` | `web` or `desktop` | `[data-sb-product="<id>"]` with `--sb-product-tile` and `--sb-product-glyph` set to the group's custom properties |
+| `sign/tile-small.svg` | `web` or `desktop` | the tile's small form, **for below 32 px** (kit 1.2.0): the small sign (`glyphSmall` where the declaration has one) with the 16-px stroke master, in the same 72 × 72 frame. The drawing of the favicon and of Android's `sb_sign_<id>_small` |
+| `sign/product.css` | `web` or `desktop` | `[data-sb-product="<id>"]` with `--sb-product-track` set to the group's custom property: the colour of the Spur; `--sb-color-accent` in a group without an app colour |
 | `render/android/…svg`, `render/web/…svg`, `render/desktop/…svg` | the platform of the raster file | one SVG per raster file of section 6 (three for `favicon.ico`): what the renderer draws. Not for a site or an app |
 | `NOTICE.md` | every platform | under what terms the files of the folder stand (kit 1.2.0; below) |
 
 - `android/res/` mirrors `res/`: an app adds the folder to its resource directories, and `android/kotlin` to its
   Kotlin sources. **Splash (Android 12+):** an app that shows the sebaro start names `Theme.Sebaro.Start` in its
-  manifest and gets the bare sign on its group's tile colour; `sebaro_splash.xml` is the
+  manifest and gets its app icon on the quiet ground of the system; `sebaro_splash.xml` is the
   ground of an app that keeps the platform's own splash with the adaptive launcher icon (BRAND-ASSETS section 2).
-- **The start files were the target's.** Until export 1.30.0 `tools/export_system.py --target android --product
-  <id>` wrote the same five files for a listed product, from `brand/inline/sign-<id>.svg`. The kit's were those
-  bytes, except the tool the head of the two drawables names; the three values files had no head in either
-  (`test_product_kit` `Golden`, all 17 products, compared a last time before the system stopped listing products).
-  Now the kit is their one writer. The symbol's name is the one `SbStartSymbol.kt` of the
-  copy looks up (`sb_symbol_` + the id with `_` for `-`) and the copy's `res/raw/sebaro_symbols_keep.xml` keeps
-  under resource shrinking (`@drawable/sb_symbol_*`, and since export 1.35.0 `@drawable/sb_sign_*` for the tile);
-  the splash symbol is named by the theme.
+- `SbStart` draws the tile `sb_sign_<id>` by its name; the copy's `res/raw/sebaro_symbols_keep.xml` keeps it under
+  resource shrinking. The splash symbol is named by the theme.
 - **Android lint**. Three warnings come from this folder in an app's lint run, and the
   kit keeps the files as they are: **ObsoleteSdkInt** on `mipmap-anydpi-v26/` in an app with `minSdk` 26 or more (the
   copy's README gives its module `minSdk` 26 and lets an app go lower, and there the qualifier is needed: the
   adaptive icon is API 26);
   **VectorRaster** on `sb_splash_symbol_<id>.xml`, larger than lint's 200 dp (the platform's splash icon is 288 dp);
-  **UnusedResources** on the start files (`sb_symbol_<id>`, `sb_splash_symbol_<id>`, `sebaro_start*.xml`,
-  `sebaro_splash.xml`) while the manifest names no `Theme.Sebaro.Start` (`SbStartSymbol` finds `sb_symbol_<id>` by
-  name, which lint does not follow). An app that wants a quiet lint scopes the three to this folder in its own
+  **UnusedResources** on the start files (`sb_splash_symbol_<id>`, `sebaro_start*.xml`, `sebaro_splash.xml`) while the
+  manifest names no `Theme.Sebaro.Start`, and on `sb_sign_<id>*`, which the code finds by name. An app that wants a quiet lint scopes the three to this folder in its own
   `lint.xml`, never to the whole app:
 
   ```xml
@@ -208,8 +186,8 @@ All paths are relative to `--out`. Every file below is text and is produced with
 - `web/` goes to the site root as it is. The README of a web copy has a table of every file with where a static
   site and an app built by a bundler serve or import it, and the icon step of a desktop app.
 - **Which tile at which size.** The rule is the system's (the same on every platform): the base form at 32 px and
-  above, the small form below 32 px. Android has both since kit 1.0.0 (`sb_sign_<id>`, `sb_sign_<id>_small`); web
-  and desktop have both since kit 1.2.0 (`sign/tile.svg`, `sign/tile-small.svg`). Neither SVG carries a class: the
+  above, the small form below 32 px: `sb_sign_<id>` and `sb_sign_<id>_small`, `sign/tile.svg` and
+  `sign/tile-small.svg`. Neither SVG carries a class: the
   stylesheet sizes the tile by `.sb-sign-tile > svg` and has no rule for a class on the `<svg>`.
 - **The terms of the folder** (kit 1.2.0). The licence file of the system (`LICENSE.md` of a copy) puts app signs,
   app icons and every file derived from them under „all rights reserved“, not under MIT. So the drawings of the
@@ -226,13 +204,10 @@ All paths are relative to `--out`. Every file below is text and is produced with
   workshop's inline `tile-<id>-small.svg`, in the frame of `sign/tile.svg` (`test_product_kit` `Golden`). Byte for byte, except the notice in a file's head: the kit's files say `generated by product/product_kit.py`,
   the workshop's `generated by tools/brand_assets.py`, and a launcher layer names the file its drawing comes from.
 - `SebaroProductInfo.kt` calls the constructor of the class `SebaroProduct(id, tile)` that `dist/SebaroTheme.kt`
-  declares from token contract 1.14 on (stage 3; TOKEN-CONTRACT section 10.2). `test_product_kit` compares the call
-  with the generated constructor, and the CI build of the Android starter compiles the two together
-  (`.github/workflows/template-android.yml`: `templates/android-compose` with its copy and the kit's files). With a theme of
-  contract 1.13 or older, where `SebaroProduct` is an enum of the system's product list, the file does not compile.
+  declares (TOKEN-CONTRACT section 10.2). `test_product_kit` compares the call with the generated constructor, and the CI
+  build of the Android starter compiles the two together (`.github/workflows/template-android.yml`).
 - `product.css` maps the product's id. Markup can also name the group itself, `data-sb-tile="<group>"`, which
-  `dist/tokens.css` scopes from token contract 1.14 on (TOKEN-CONTRACT section 10.1); `dist/tokens.css` still carries
-  the scope of every listed product.
+  `dist/tokens.css` scopes (TOKEN-CONTRACT section 10.1).
 
 ## 6 Raster files, the renderer, share images
 
@@ -270,16 +245,11 @@ the renderer for two files, the Play icon and the Play feature graphic. Its CI r
   workshop's pixels (at most 1 level apart, the entries not at all). The three cut files differ on the outline: the
   workshop cuts with a Pillow mask, the renderer with a clip path. `tools/tests/test_product_render.py` measures
   this for three products of three tile groups; the numbers are in the system's CHECKS.md.
-- **The Play feature graphic** (kit 1.3.0, renderer 1.3.0; the look the owner accepted on 2026-11-14). The whole field
-  in the tile colour of the product's group; at the bottom the line and the band of the tile's foot in the scale of
-  the Play icon (512 px for the middle `viewports.play` dp of the launcher canvas, so for sebaro band 120 px and line
-  18 px since the thinner foot of kit 1.5.0 (2026-11-28; 150 px and 15 px before), ending with the field as they end
-  with the icon: the two always match); above the line the sign (its 24-unit
-  box 172 px) and beside it, 52 px on, the declaration's `name` (never translated) in the name font of `tiles.json`
-  at 600 and 92 px with letter-spacing −0.01 em, both in the tile's sign colour, one row centred across and down in the field above the line, as
-  far from the sides as the sign is from the line. No other text, so the picture holds in every language. The
-  source embeds the name font and sets the row as HTML in a `foreignObject`, so the browser lays the name out with
-  its own font. **A name too long for its row** is set smaller in whole px, down to 64 px; still too long, the
+- **The Play feature graphic.** The icon's lit blue ground over the whole field; on it, in one row centred across and
+  down, the sign (its 24-unit box 172 px, its part in the app colour) and 52 px beside it the declaration's `name` (never
+  translated) in the name font of `tiles.json` at 600 and 92 px with letter-spacing −0.01 em, in white; the row keeps at
+  least 64 px from the sides. No other text, so the picture holds in every language. The source embeds the name font and
+  sets the row as HTML in a `foreignObject`, so the browser lays the name out with its own font. **A name too long for its row** is set smaller in whole px, down to 64 px; still too long, the
   renderer refuses the file (exit 1, nothing written, the message names the width and the room), as it refuses a
   name with a character the font does not draw. The size the name was drawn at is in the renderer's log. Play
   takes JPEG or 24-bit PNG without alpha: the file is the PNG, lossless, in the renderer's deterministic encoder.
@@ -309,7 +279,7 @@ the renderer for two files, the Play icon and the Play feature graphic. Its CI r
 | `format` | `"1.2"` (`declaration.meaning`; 1.1: `raster` in place of the `notProduced` of 1.0) |
 | `kit` | the kit's version |
 | `product`, `outputs` | the declaration's `id` and `outputs` |
-| `declaration` | `file` (the name, no path), `sha256` of the declaration's bytes as it was read, and `meaning`: the sha256 of its JSON with sorted keys and no white space, which `check` compares |
+| `declaration` | `file` (the name, no path), `sha256` of the declaration's bytes as it was read, and `meaning`: the sha256 of its JSON with sorted keys and no white space, without `profile` (1.6.0), which `check` compares |
 | `tiles` | `file`, `system` and `sha256` of the copy's `product/tiles.json` |
 | `files` | path → sha256 of every file written, the SVGs under `render/` among them |
 | `raster` | `renderer` (`product/render.mjs`), `record` (`sebaro-product-raster.json`) and `files`: raster path → `width`, `height`, `alpha` (false: 24-bit RGB) and `source`, with `body` where the drawing is smaller than the file; for the ICO `entries`, each with `size` and `source` |
@@ -342,41 +312,10 @@ another Chromium is up to date as long as its sources are. With `--no-raster` th
 
 ## 8 Versions
 
-`schemaVersion` `"1.0"` · `product/tiles.json` `format` `"1.2"` · record `format` `"1.2"` · raster record `format`
-`"1.0"` · kit 1.5.0 · renderer 1.3.1 (1.5.0: the thinner foot of the tile, every output with the tile changes,
-`tile.radius` at most 13/72; 1.4.0: the warning for the tile group `placeholder`; 1.3.1: a copy's kit offers `build` and `check` alone, and the heads name no path of the
-maintainers' repository as the place of this text; 1.3.0: text in a source, the feature graphic's name; 1.2.0: `share` finds
-Playwright as the raster files do; 1.1.0: `$SEBARO_PLAYWRIGHT`, section 6). A change that makes a valid declaration fail is a major version (D16); new
-optional keys and outputs are minor. A changed output changes the kit's version, and `check` then reports the
-product's files as stale until `build` runs again.
-
-- **1.4, text of 2026-11-28 (kit 1.5.0):** the tile's foot is thinner, its band 13.5 of 72 units instead of 18.5,
-  and the symbol moves down with the line (the owner, 2026-11-28; `sign_geometry.FOOT_LAYOUT`). Every output with the
-  tile changes, the Play feature graphic with it (section 6), so every folder is stale until `build` (and `--render`)
-  runs again; `tiles.json` does not change, and its `tile.radius` may be at most 13/72 instead of 0.25, where the line
-  would stand out of the bottom corners. A declaration is valid unchanged.
-- **1.4, text of 2026-11-21:** section 5 names the CI build of the Android starter as what compiles
-  `SebaroProductInfo.kt` with the theme (the test it named left with the Compose extraction). No rule, no output and
-  no version changed.
-- **1.4 (2026-11-15, kit 1.4.0):** the tile group `placeholder` (Graphit, D150) in the schema's `tile` and in
-  `tiles.json`, the starters' tile until a product picks its own; `build` and `check` take it and print a warning
-  that names the fix, the exit code stays. A declaration is valid unchanged and the kit's outputs are the same; every
-  folder is stale against a copy with the new `tiles.json` (a ninth group) until `build` runs again.
-- **1.3 (2026-11-14, kit 1.3.0, renderer 1.3.0):** the Play feature graphic `android/play-feature-1024x500.png` for
-  `android` (section 6), its source `render/android/play-feature-1024x500.svg`; `tiles.json` 1.2 with `font`, the name
-  font; the renderer sets a text of a source in its own font and room (`data-sb-fit`). A declaration is valid
-  unchanged; a folder built by kit 1.2.0 with `android` is stale until it is built and rendered again (two new
-  outputs), and every folder is stale against a copy with the new `tiles.json`.
-- **1.2 (2026-11-12, kit 1.2.0, renderer 1.2.0):** `check` compares the declaration by what it says (record 1.2,
-  `declaration.meaning`; a record of 1.1 is still read); `sign/tile-small.svg` for web and desktop; `NOTICE.md`;
-  `share` finds Playwright as the raster files do. A declaration is valid unchanged; a folder built by kit 1.1.0 is
-  stale until it is built again (two new outputs).
-- **1.1 (2026-11-12, kit 1.1.0):** the kit, the renderer, the schema and this text ship in every profile copy
-  (`product/`); the start of an Android app (five files); one SVG per raster file and the renderer `render.mjs`
-  1.0.0, so `--render` works; `check` reads the renderer's record and has `--no-raster`; share images of a profile
-  copy through `render.mjs share`; `tiles.json` 1.1 (`raster`), record 1.1 (`raster` replaces `notProduced`). A
-  declaration of 1.0 is valid unchanged; a folder built by kit 1.0.0 is stale until it is built again (new outputs).
-- **1.0 (2026-11-11, kit 1.0.0):** first version.
+`schemaVersion` `"1.0"` · `product/tiles.json` `format` `"2.0"` · record `format` `"1.2"` · raster record `format`
+`"1.0"` · kit 2.0.0 · renderer 1.3.1. A change that makes a valid declaration fail is a major version (D16); new optional
+keys and outputs are minor. A changed output changes the kit's version, and `check` then reports the product's files as
+stale until `build` runs again. What a release changes for a product is in the copy's `CHANGES.md`.
 
 ## 9 For the maintainers of sebaro
 

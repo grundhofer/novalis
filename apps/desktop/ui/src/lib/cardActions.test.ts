@@ -79,9 +79,20 @@ describe("the card context menu", () => {
     await openCardContextMenu(board.cards[0] as never, board as never);
     runCardMenuAction("card.edit");
     expect(useUi.getState().cardEdit).toEqual({ slug: "plan", id: "c1" });
+  });
+
+  // ADR-0060: at once, and „Rückgängig“ takes the card's tombstone away.
+  it("deletes the card at once and brings it back with „Rückgängig“", async () => {
+    await openCardContextMenu(board.cards[0] as never, board as never);
     runCardMenuAction("card.delete");
-    expect(useUi.getState().prompt?.confirm?.confirmKey).toBe("app.delete");
-    expect(useBoard.getState().apply).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(useUi.getState().prompt).toBeNull();
+    const { apply } = useBoard.getState();
+    expect(apply).toHaveBeenLastCalledWith({ kind: "remove", id: "c1" }, "plan");
+    const toast = useUi.getState().toast!;
+    expect(toast).toMatchObject({ key: "board.cardDeleted", values: { title: "Card c1" }, action: { labelKey: "app.undo" } });
+    await toast.action!.run();
+    expect(apply).toHaveBeenLastCalledWith({ kind: "restore", id: "c1" }, "plan");
   });
 
   // ADR-0051 #41: Link Note… in the native menu too, as in the card's „Mehr“.

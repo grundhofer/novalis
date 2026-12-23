@@ -317,7 +317,7 @@ Dependency budget: D26.
 **Settings** (`~/Library/Application Support/io.github.grundhofer.novalis/settings.json`; `version` is a schema stamp, `lastVault` is state, five settings since ADR-0049, six since ADR-0051):
 
 ```json
-{ "version": 1, "language": "system", "appearance": "system", "tone": "cool", "editor": { "fontSize": 16 },
+{ "version": 1, "language": "system", "appearance": "system", "light": true, "editor": { "fontSize": 16 },
   "spellcheck": true, "reduceMotion": false, "lastVault": "/Users/…/OneDrive-Persönlich/Notizen" }
 ```
 

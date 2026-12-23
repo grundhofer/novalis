@@ -1,5 +1,5 @@
 //! The settings file (PLAN.md §5.5, ADR-0004): six settings (ADR-0049,
-//! ADR-0051) plus the `version` stamp and `lastVault` state.
+//! ADR-0060) plus the `version` stamp and `lastVault` state.
 //! `deny_unknown_fields` and a parity test against `docs/SETTINGS.md` keep
 //! the allow-list honest (rule 11).
 
@@ -31,15 +31,6 @@ pub enum Appearance {
     Dark,
 }
 
-/// sebaro's colour tone „Farbton: Kühl · Warm“ (FAR-15, ADR-0051).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
-pub enum Tone {
-    #[default]
-    Cool,
-    Warm,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields, default)]
 pub struct EditorSettings {
@@ -58,8 +49,8 @@ pub struct Settings {
     pub version: u32,
     pub language: Language,
     pub appearance: Appearance,
-    /// The colour tone beside the appearance (ADR-0051).
-    pub tone: Tone,
+    /// The light on the main action (ADR-0060).
+    pub light: bool,
     pub editor: EditorSettings,
     pub spellcheck: bool,
     /// Always reduce motion, whatever macOS says (ADR-0049).
@@ -73,7 +64,7 @@ impl Default for Settings {
             version: SETTINGS_VERSION,
             language: Language::System,
             appearance: Appearance::System,
-            tone: Tone::Cool,
+            light: true,
             editor: EditorSettings::default(),
             spellcheck: true,
             reduce_motion: false,
@@ -87,7 +78,7 @@ impl Settings {
     /// malformed JSON are `Parse` errors (never silently defaulted).
     pub fn load(path: &Path) -> CoreResult<Settings> {
         match std::fs::read(path) {
-            Ok(bytes) => serde_json::from_slice(&bytes)
+            Ok(bytes) => parse(&bytes)
                 .map_err(|e| CoreError::parse(Some(&path.to_string_lossy()), e.to_string())),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Settings::default()),
             Err(e) => Err(CoreError::from_io(path, e)),
@@ -116,6 +107,17 @@ impl Settings {
         flatten("", &json, &mut out);
         out
     }
+}
+
+/// The colour tone of ADR-0051 is gone (ADR-0060), but files written before
+/// that carry it: the one key is dropped, so such a file still loads and
+/// loses it with the next save. Every other unknown key stays an error.
+fn parse(bytes: &[u8]) -> serde_json::Result<Settings> {
+    let mut json: serde_json::Value = serde_json::from_slice(bytes)?;
+    if let Some(map) = json.as_object_mut() {
+        map.remove("tone");
+    }
+    serde_json::from_value(json)
 }
 
 fn flatten(prefix: &str, v: &serde_json::Value, out: &mut Vec<(String, &'static str, String)>) {
@@ -151,7 +153,7 @@ mod tests {
         assert_eq!(
             json,
             serde_json::json!({
-                "version": 1, "language": "system", "appearance": "system", "tone": "cool",
+                "version": 1, "language": "system", "appearance": "system", "light": true,
                 "editor": {"fontSize": 16}, "spellcheck": true, "reduceMotion": false,
                 "lastVault": null
             })
@@ -171,15 +173,22 @@ mod tests {
         assert!(serde_json::from_str::<Settings>(r#"{"language":"fr"}"#).is_err());
     }
 
-    // ADR-0051: a file written before the tone existed loads as cool, and
-    // only the two values load.
+    // ADR-0060: the light is on unless a file turns it off, and a file that
+    // still carries the tone of ADR-0051 loads with everything else in it.
     #[test]
-    fn tone_defaults_to_cool_and_takes_warm() {
-        let s: Settings = serde_json::from_str(r#"{"version":1,"appearance":"dark"}"#).unwrap();
-        assert_eq!(s.tone, Tone::Cool);
-        let s: Settings = serde_json::from_str(r#"{"version":1,"tone":"warm"}"#).unwrap();
-        assert_eq!(s.tone, Tone::Warm);
-        assert!(serde_json::from_str::<Settings>(r#"{"tone":"paper"}"#).is_err());
+    fn light_defaults_to_on_and_an_old_tone_is_dropped() {
+        let tmp = tempfile::tempdir().unwrap();
+        let p = tmp.path().join("settings.json");
+        std::fs::write(&p, r#"{"version":1,"appearance":"dark","tone":"warm"}"#).unwrap();
+        let s = Settings::load(&p).unwrap();
+        assert_eq!(s.appearance, Appearance::Dark);
+        assert!(s.light);
+        s.save(&p).unwrap();
+        assert!(!std::fs::read_to_string(&p).unwrap().contains("tone"));
+        std::fs::write(&p, r#"{"light":false}"#).unwrap();
+        assert!(!Settings::load(&p).unwrap().light);
+        std::fs::write(&p, r#"{"theme":"dark"}"#).unwrap();
+        assert!(matches!(Settings::load(&p), Err(CoreError::Parse { .. })));
     }
 
     #[test]

@@ -20,11 +20,10 @@
 //! paint. This window is hidden only until [`restore`] has put it in place,
 //! which runs in `setup` right after it is built, before the page has loaded;
 //! it never waits for the page. What the user sees before the page paints is
-//! the ground set here: [`start_ground`], novalis's tile colour, the ground
-//! of sebaro's start (ADR-0052), until the page says the start is over
-//! (`start_ended`); from then on [`paint_ground`]'s.
+//! the ground set here: [`paint_ground`]'s, on which sebaro's start stands
+//! too (ADR-0052, ADR-0060).
 
-use novalis_core::settings::{Appearance, Settings, Tone};
+use novalis_core::settings::{Appearance, Settings};
 use tauri::window::Color;
 use tauri::{Monitor, PhysicalPosition, PhysicalSize, Runtime, Theme, WebviewWindow, Window};
 
@@ -32,21 +31,12 @@ use crate::commands::{read_ui_state, write_ui_state};
 use crate::dto::WindowRectDto;
 use crate::state::AppState;
 
-// SEBARO_BG: the four grounds, and SEBARO_START, the start's, written by
-// build.rs from sebaro's tokens.json and sebaro.product.json.
+// SEBARO_BG: the two grounds, written by build.rs from sebaro's tokens.json.
 include!(concat!(env!("OUT_DIR"), "/sebaro_bg.rs"));
 
-/// The window ground for a tone and a mode (DSK-14: cool or warm, light or
-/// dark).
-pub fn ground(tone: Tone, dark: bool) -> Color {
-    let (r, g, b) = SEBARO_BG[usize::from(tone == Tone::Warm)][usize::from(dark)];
-    Color(r, g, b, 255)
-}
-
-/// The window ground until the start is over (ADR-0052): novalis's tile
-/// colour, the ground of sebaro's start, light and dark alike.
-pub fn start_ground() -> Color {
-    let (r, g, b) = SEBARO_START;
+/// The window ground for a mode (DSK-14: light or dark).
+pub fn ground(dark: bool) -> Color {
+    let (r, g, b) = SEBARO_BG[usize::from(dark)];
     Color(r, g, b, 255)
 }
 
@@ -75,11 +65,11 @@ pub fn native_theme(appearance: Appearance) -> Option<Theme> {
 /// window for the mode macOS shows now.
 pub fn paint_ground<R: Runtime>(window: &WebviewWindow<R>, settings: &Settings) {
     let dark = is_dark(settings.appearance, window.theme().ok());
-    let _ = window.set_background_color(Some(ground(settings.tone, dark)));
+    let _ = window.set_background_color(Some(ground(dark)));
 }
 
 /// Runs before the page's own scripts (spec/09 §13.1, ADR-0051 #22): writes
-/// what sebaro's `theme-init.js` reads (`sb-theme`, `sb-tone`, `sb-motion`)
+/// what sebaro's `theme-init.js` reads (`sb-theme`, `sb-light`, `sb-motion`)
 /// and names the platform (`html[data-sb-platform]`). For `system` it also
 /// stamps the resolved `data-theme`, because the preview's diagrams
 /// (Preview.tsx) learn of a change of the system's scheme only when that
@@ -92,9 +82,10 @@ pub fn init_script(settings: &Settings) -> String {
         Appearance::Light => "localStorage.setItem('sb-theme','light');",
         Appearance::Dark => "localStorage.setItem('sb-theme','dark');",
     };
-    let tone = match settings.tone {
-        Tone::Cool => "localStorage.removeItem('sb-tone');",
-        Tone::Warm => "localStorage.setItem('sb-tone','warm');",
+    let light = if settings.light {
+        "localStorage.removeItem('sb-light');"
+    } else {
+        "localStorage.setItem('sb-light','off');"
     };
     let motion = if settings.reduce_motion {
         "localStorage.setItem('sb-motion','reduce');"
@@ -110,7 +101,7 @@ pub fn init_script(settings: &Settings) -> String {
     };
     let system = settings.appearance == Appearance::System;
     format!(
-        "try{{{theme}{tone}{motion}}}catch(e){{}}\
+        "try{{{theme}{light}{motion}}}catch(e){{}}\
          (function(p,s){{function set(){{var r=document.documentElement;if(!r)return false;\
          r.setAttribute('data-sb-platform',p);\
          if(s)r.setAttribute('data-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');\
@@ -209,50 +200,17 @@ pub fn persist(state: &AppState) {
 
 #[cfg(test)]
 mod tests {
-    use novalis_core::settings::{Appearance, Settings, Tone};
+    use novalis_core::settings::{Appearance, Settings};
     use tauri::Theme;
 
-    use super::{fitted, ground, init_script, is_dark, native_theme, start_ground};
+    use super::{fitted, ground, init_script, is_dark, native_theme};
     use crate::dto::WindowRectDto;
 
     #[test]
-    fn the_four_grounds_come_from_tokens_json_and_differ() {
-        let grounds = [
-            ground(Tone::Cool, false),
-            ground(Tone::Cool, true),
-            ground(Tone::Warm, false),
-            ground(Tone::Warm, true),
-        ];
-        for (i, a) in grounds.iter().enumerate() {
-            assert_eq!(a.3, 255, "a ground is opaque");
-            for b in &grounds[i + 1..] {
-                assert_ne!(a, b);
-            }
-        }
-    }
-
-    // ADR-0052: the window opens in the colour the kit draws novalis's tile
-    // in (`product/tiles.json` of the copy, the group `sebaro.product.json`
-    // names), which none of the four grounds is.
-    #[test]
-    fn the_start_ground_is_the_tile_colour_of_the_kit() {
-        let declaration: serde_json::Value =
-            serde_json::from_str(include_str!("../../../../sebaro.product.json")).unwrap();
-        let tiles: serde_json::Value =
-            serde_json::from_str(include_str!("../../ui/src/sebaro/product/tiles.json")).unwrap();
-        let group = declaration["tile"].as_str().unwrap();
-        let colour = tiles["groups"][group]["tile"].as_str().unwrap();
-        let start = start_ground();
-        assert_eq!(
-            format!("#{:02X}{:02X}{:02X}", start.0, start.1, start.2),
-            colour.to_uppercase()
-        );
-        assert_eq!(start.3, 255, "the start's ground is opaque");
-        for tone in [Tone::Cool, Tone::Warm] {
-            for dark in [false, true] {
-                assert_ne!(start, ground(tone, dark));
-            }
-        }
+    fn the_two_grounds_come_from_tokens_json_and_differ() {
+        assert_eq!(ground(false).3, 255, "a ground is opaque");
+        assert_eq!(ground(true).3, 255, "a ground is opaque");
+        assert_ne!(ground(false), ground(true));
     }
 
     #[test]
@@ -275,19 +233,19 @@ mod tests {
     fn the_init_script_writes_what_theme_init_reads() {
         let defaults = init_script(&Settings::default());
         assert!(defaults.contains("localStorage.removeItem('sb-theme');"));
-        assert!(defaults.contains("localStorage.removeItem('sb-tone');"));
+        assert!(defaults.contains("localStorage.removeItem('sb-light');"));
         assert!(defaults.contains("localStorage.removeItem('sb-motion');"));
         // `system`: the resolved mode for novalis's own dark values.
         assert!(defaults.ends_with(",true);"));
 
         let chosen = init_script(&Settings {
             appearance: Appearance::Dark,
-            tone: Tone::Warm,
+            light: false,
             reduce_motion: true,
             ..Settings::default()
         });
         assert!(chosen.contains("localStorage.setItem('sb-theme','dark');"));
-        assert!(chosen.contains("localStorage.setItem('sb-tone','warm');"));
+        assert!(chosen.contains("localStorage.setItem('sb-light','off');"));
         assert!(chosen.contains("localStorage.setItem('sb-motion','reduce');"));
         assert!(chosen.ends_with(",false);"));
 

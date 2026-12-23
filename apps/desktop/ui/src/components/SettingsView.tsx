@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { AppearanceDto, LanguageDto, ToneDto } from "../ipc/client";
+import type { AppearanceDto, LanguageDto } from "../ipc/client";
 import { dispatchCommand } from "../lib/commands";
 import { leaveSettingsView } from "../lib/settingsView";
 import { DEFAULT_FONT_SIZE, FONT_SIZE, report, useUi } from "../stores/ui";
@@ -15,10 +15,10 @@ import Icon from "./Icon";
  * (`sb-window__settings-group`, a `<form>` named by its heading), no area
  * sidebar and no action zone, since every choice applies at once (D74).
  *
- * „Hell oder Dunkel“ and „Farbton“ are choice rows (`sb-choice-row`, spec/02
- * §2.5, DSK-05, FAR-15), „Sprache“ and „Schriftgröße“ selects (`sb-select`,
- * §2.3), „Rechtschreibung prüfen“ and „Bewegung immer reduzieren“ switches
- * (`sb-switch-row`, §2.6). Each has its one help sentence
+ * „Hell oder Dunkel“ is a choice row (`sb-choice-row`, spec/02 §2.5,
+ * DSK-05), „Sprache“ and „Schriftgröße“ selects (`sb-select`, §2.3),
+ * „Rechtschreibung prüfen“, „Licht am Hauptknopf“ (ADR-0060) and „Bewegung
+ * immer reduzieren“ switches (`sb-switch-row`, §2.6). Each has its one help sentence
  * (`sb-field__help`, by `aria-describedby`). A choice goes through the
  * command id the menu and the palette send, so all three apply it the same
  * way and live (`settings_set`); the font size, which the menu only steps,
@@ -31,7 +31,6 @@ import Icon from "./Icon";
  */
 
 const APPEARANCES: readonly AppearanceDto[] = ["system", "light", "dark"];
-const TONES: readonly ToneDto[] = ["cool", "warm"];
 const LANGUAGES: readonly LanguageDto[] = ["system", "de", "en"];
 /** Every size the shell keeps (`FONT_SIZE`): the ones ⌘+ and ⌘− reach. */
 const FONT_SIZES = Array.from({ length: FONT_SIZE.max - FONT_SIZE.min + 1 }, (_, i) => FONT_SIZE.min + i);
@@ -63,7 +62,7 @@ export default function SettingsView() {
   }, []);
 
   const appearance = settings?.appearance ?? "system";
-  const tone = settings?.tone ?? "cool";
+  const light = settings?.light ?? true;
   const language = settings?.language ?? "system";
   const fontSize = settings?.editor.fontSize ?? DEFAULT_FONT_SIZE;
   const spellcheck = settings?.spellcheck ?? true;
@@ -109,21 +108,6 @@ export default function SettingsView() {
           ))}
         </ChoiceRow>
 
-        <ChoiceRow id={`${id}-tone`} legend={t("menu.view.tone")} help={t("settingsView.help.tone")} tone>
-          {TONES.map((value) => (
-            <label className="sb-radio" key={value}>
-              <input
-                type="radio"
-                name={`${id}-tone`}
-                value={value}
-                checked={tone === value}
-                onChange={() => dispatchCommand(`settings.tone.${value}`)}
-              />
-              <span>{t(`settings.tone.${value}`)}</span>
-            </label>
-          ))}
-        </ChoiceRow>
-
         <SelectField id={`${id}-language`} label={t("menu.view.language")} help={t("settingsView.help.language")}>
           <select
             id={`${id}-language`}
@@ -164,6 +148,14 @@ export default function SettingsView() {
         />
 
         <SwitchRow
+          id={`${id}-light`}
+          label={t("menu.view.light")}
+          help={t("settingsView.help.light")}
+          on={light}
+          onToggle={() => dispatchCommand("settings.light")}
+        />
+
+        <SwitchRow
           id={`${id}-motion`}
           label={t("menu.view.reduceMotion")}
           help={t("settingsView.help.reduceMotion")}
@@ -181,18 +173,15 @@ function ChoiceRow({
   id,
   legend,
   help,
-  tone = false,
   children,
 }: {
   id: string;
   legend: string;
   help: string;
-  /** sebaro's mark of the tone choice (FAR-15, `data-sb-tone-choice`). */
-  tone?: boolean;
   children: ReactNode;
 }) {
   return (
-    <fieldset className="sb-choice-row" aria-describedby={`${id}-help`} data-sb-tone-choice={tone ? "" : undefined}>
+    <fieldset className="sb-choice-row" aria-describedby={`${id}-help`}>
       <legend>{legend}</legend>
       <div className="sb-choice-row__options">{children}</div>
       <p className="sb-field__help" id={`${id}-help`}>

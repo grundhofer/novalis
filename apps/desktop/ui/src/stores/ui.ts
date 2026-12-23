@@ -10,14 +10,13 @@ import {
   type LanguageDto,
   type SettingsDto,
   type SettingsPatchDto,
-  type ToneDto,
   type TreeSortDto,
   type UiStateDto,
 } from "../ipc/client";
 
 /**
  * Settings (the four of PLAN.md §4.1, `reduceMotion` from ADR-0049 and
- * `tone` from ADR-0051) plus the disposable window state.
+ * `light` from ADR-0060) plus the disposable window state.
  *
  * The settings live in `settings.json` and are written through `settings_set`,
  * which also rebuilds the native menu. Everything else — sidebar, board,
@@ -238,11 +237,14 @@ interface UiState {
   toggleSearchAllFiles: () => void;
   toggleInvisibles: () => void;
   setAppearance: (appearance: AppearanceDto) => Promise<void>;
-  setTone: (tone: ToneDto) => Promise<void>;
+  setLight: (light: boolean) => Promise<void>;
   setLanguage: (language: LanguageDto) => Promise<void>;
   setSpellcheck: (on: boolean) => Promise<void>;
   setReduceMotion: (on: boolean) => Promise<void>;
   changeFontSize: (delta: number | "reset") => Promise<void>;
+  /** A note was just made: the main action shines for a moment (ADR-0060). */
+  created: boolean;
+  showCreated: () => void;
   showToast: (key: string, values?: Record<string, string | number>, action?: ToastAction) => void;
   clearToast: () => void;
   showMessage: (key: string, values?: Record<string, string | number>, background?: boolean) => void;
@@ -318,7 +320,7 @@ function systemLocale(): string {
  * optional, so a partial change still names the three fields it leaves alone.
  */
 function patch(change: Partial<Record<keyof SettingsPatchDto, never>> | SettingsPatchDto): SettingsPatchDto {
-  return { language: null, appearance: null, tone: null, fontSize: null, spellcheck: null, reduceMotion: null, ...change };
+  return { language: null, appearance: null, light: null, fontSize: null, spellcheck: null, reduceMotion: null, ...change };
 }
 
 /**
@@ -338,13 +340,12 @@ function applyAppearance(appearance: AppearanceDto): void {
 }
 
 /**
- * sebaro's tone attribute (FAR-15, spec/09 §6.2, ADR-0051): `warm` stamps
- * `data-sb-tone="warm"`, `cool` removes it. The export's tokens.css swaps
- * the grey roles under it, so every view that names `--sb-color-*` follows.
+ * sebaro's `html[data-sb-light="off"]` (ADR-0060): the main action without
+ * the light behind it, in sebaro.css and on novalis's stage (app.css).
  */
-function applyTone(tone: ToneDto): void {
-  if (tone === "warm") document.documentElement.dataset.sbTone = "warm";
-  else delete document.documentElement.dataset.sbTone;
+function applyLight(light: boolean): void {
+  if (light) delete document.documentElement.dataset.sbLight;
+  else document.documentElement.dataset.sbLight = "off";
 }
 
 /**
@@ -366,6 +367,10 @@ function applyMotion(reduce: boolean): void {
 function applyFontSize(size: number): void {
   document.documentElement.style.setProperty("--sb-x-sebaro-editor-size", `${size / 16}rem`);
 }
+
+/** sebaro's `light-done-dwell`: how long the light of a success stays (ADR-0060). */
+const CREATED_MS = 1200;
+let createdTimer = 0;
 
 export const useUi = create<UiState>((set, get) => ({
   settings: null,
@@ -390,11 +395,12 @@ export const useUi = create<UiState>((set, get) => ({
   overlay: { kind: "none" },
   prompt: null,
   toast: null,
+  created: false,
   message: null,
 
   hydrate: (settings, state, locale) => {
     applyAppearance(settings.appearance);
-    applyTone(settings.tone);
+    applyLight(settings.light);
     applyFontSize(settings.editor.fontSize);
     applyMotion(settings.reduceMotion);
     void setLocale(locale).catch(report);
@@ -489,9 +495,9 @@ export const useUi = create<UiState>((set, get) => ({
     applyAppearance(settings.appearance);
   },
 
-  setTone: async (tone) => {
-    applyTone(tone);
-    set({ settings: await unwrap(commands.settingsSet(patch({ tone } as SettingsPatchDto))) });
+  setLight: async (light) => {
+    applyLight(light);
+    set({ settings: await unwrap(commands.settingsSet(patch({ light } as SettingsPatchDto))) });
   },
 
   setLanguage: async (language) => {
@@ -522,6 +528,11 @@ export const useUi = create<UiState>((set, get) => ({
 
   showToast: (key, values = {}, action) => set({ toast: action ? { key, values, action } : { key, values } }),
   clearToast: () => set({ toast: null }),
+  showCreated: () => {
+    window.clearTimeout(createdTimer);
+    set({ created: true });
+    createdTimer = window.setTimeout(() => set({ created: false }), CREATED_MS);
+  },
   showMessage: (key, values = {}, background = false) =>
     set({ message: background ? { key, values, background: true, since: Date.now() } : { key, values } }),
   clearMessage: (now = Date.now()) =>

@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { defaultRangeExtractor, measureElement, useVirtualizer, type Range } from "@tanstack/react-virtual";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { formatDay } from "../i18n";
@@ -64,8 +64,8 @@ import Tool from "./Tool";
  * `dataTransfer.types`: the data itself is unreadable until the drop, and
  * the types are what keeps a file off a board row. The marks are sebaro's
  * (spec/02 §4.22, DSK-11), in `data-sb-state`: the dragged row keeps a 2 px
- * ink frame, a folder or board that takes the row a 3 px cobalt frame, a
- * board placed after another the 3 px cobalt line below it. HTML drag and
+ * frame, a folder or board that takes the row a 3 px accent frame, a
+ * board placed after another the 3 px accent line below it. HTML drag and
  * drop stays (the Finder's files arrive by it, ADR-0041), sebaro's pointer
  * drag is not built (docs/sebaro-umbau.md §6 B).
  */
@@ -251,11 +251,15 @@ export default function Sidebar() {
     return () => observer.disconnect();
   }, [hasVault]);
 
+  const getItemKey = useCallback((index: number) => rows[index]?.entry.path ?? index, [rows]);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroller.current,
     scrollMargin: treeStart,
     estimateSize: () => rowHeight,
+    // A measured height belongs to its file: a conflict copy's higher row
+    // keeps it when a folder opened above moves the row down.
+    getItemKey,
     // A row drawn while the sidebar is hidden (`hidden`, so no box) measures
     // 0 px and kept it until drawn again: the tree came out short, and End
     // in the overlay sidebar could stop rows above the last one (measured in
@@ -636,6 +640,8 @@ export default function Sidebar() {
 
         <div
           className="nv-tree"
+          // By name, the day gives way to a long name (styles/app.css).
+          data-nv-sort={treeSort}
           ref={tree}
           onDragOver={(event) => {
             // A row that is not a target lets the event through; refusing it
@@ -811,7 +817,9 @@ export default function Sidebar() {
                         size={20}
                         className="sb-row__icon"
                       />
-                      <span className="sb-row__name">{entry.name}</span>
+                      <span className="sb-row__name" data-nv-word={entry.name}>
+                        {entry.name}
+                      </span>
                       <RowMeta row={row} />
                     </div>
                   </li>
@@ -837,8 +845,8 @@ function dayOf(entry: TreeRow["entry"], t: (key: string) => string): string | nu
 
 /**
  * The row's tooltip: the full name, and the day a note changed. The meta
- * does not always show it: a status takes its place, and at large text in a
- * narrow sidebar the meta drops it (styles/app.css). A board's „Board“ is no
+ * does not always show it: a status takes its place, and it gives way to a
+ * long name and to large text in a narrow sidebar (styles/app.css). A board's „Board“ is no
  * day; its icon says it.
  */
 function rowTitle(row: TreeRow, t: TFunction): string {

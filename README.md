@@ -6,7 +6,7 @@ data lives **outside** the notes. Your vault is a plain folder; put it in your
 OneDrive or Google Drive folder and it syncs between devices. For macOS on
 Apple silicon, in German and English.
 
-> **Status: stable, v1.5.1** (2026-11-21). Every release, with its notes in German
+> **Status: stable, v1.6.0** (2026-12-23). Every release, with its notes in German
 > and English, is on the [releases page](https://github.com/grundhofer/novalis/releases).
 > The plan is [PLAN.md](PLAN.md) and every decision behind it is in
 > [docs/decisions/](docs/decisions/).

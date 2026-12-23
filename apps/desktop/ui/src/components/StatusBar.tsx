@@ -80,7 +80,7 @@ export function inVaultValues(
  *   it in an inspector or under „Über“, which novalis does not have, so it
  *   stays here until the owner decides (docs/sebaro-luecken.md F). The
  *   sidebar has no second total;
- * - the one lime primary action, last (AKT-01, D74, D83 (5)): „Neue Notiz“
+ * - the one primary action, last (AKT-01, D74, D83 (5)): „Neue Notiz“
  *   with the plus, or „Vault öffnen …“ while no vault is open, since a note
  *   needs a place first.
  *
@@ -120,6 +120,8 @@ export default function StatusBar() {
   const editing = !previewing || (!!active && previewKind(active) === "markdown");
   const cursor = useCursor((s) => (s.cursor?.path === active && editing ? s.cursor : null));
   const picture = previewing && !!active && previewKind(active) === "svg";
+  // The light a note just made leaves behind (ADR-0060).
+  const created = useUi((s) => s.created);
   const message = useUi((s) => s.message);
   const details = message ? detailsOf(message.key, message.values) : null;
   // What the live region says: the message once its glyph has shown it.
@@ -222,8 +224,13 @@ export default function StatusBar() {
       >
         {message && (
           <>
-            <Icon name="error" />
-            {said === message && <span>{withFileNames(translate, message.key, inVaultValues(message.values, vault?.root))}</span>}
+            <Icon name="error--filled" />
+            {said === message && (
+              <span>
+                <strong>{t("callout.error")}</strong>{" "}
+                {withFileNames(translate, message.key, inVaultValues(message.values, vault?.root))}
+              </span>
+            )}
             {said === message && details && <ErrorDetails text={details} />}
           </>
         )}
@@ -249,12 +256,12 @@ export default function StatusBar() {
         <button
           className="sb-primary-action"
           type="button"
+          data-sb-light={created ? "done" : undefined}
           aria-keyshortcuts="Meta+N"
           onClick={() => dispatchCommand("file.newNote")}
         >
           <Icon name="plus" size={24} />
           <span className="sb-primary-action__label">{t("menu.file.newNote")}</span>
-          <i className="sb-primary-action__bar" aria-hidden="true" />
         </button>
       ) : (
         <button
@@ -264,7 +271,6 @@ export default function StatusBar() {
           onClick={() => dispatchCommand("vault.open")}
         >
           <span className="sb-primary-action__label">{t("app.openVault.button")}</span>
-          <i className="sb-primary-action__bar" aria-hidden="true" />
         </button>
       )}
     </div>

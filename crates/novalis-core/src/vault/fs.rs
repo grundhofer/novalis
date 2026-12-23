@@ -509,6 +509,45 @@ pub fn trash(path: &Path) -> CoreResult<()> {
     })
 }
 
+/// Copy the file `path` into `dir` (created) for [`put_back`], before it goes
+/// to the Trash: `NsFileManager` through the `trash` crate does not say where
+/// a file landed there, and reading the Trash needs a permission novalis does
+/// not ask for. On APFS `std::fs::copy` clones, so the size costs nothing;
+/// on macOS the times and extended attributes come along. A dataless file is refused
+/// like in [`trash`].
+pub fn keep_copy(path: &Path, dir: &Path) -> CoreResult<PathBuf> {
+    if stat(path)?.cloud_only {
+        return Err(CoreError::CloudOnly {
+            path: path.to_string_lossy().into_owned(),
+        });
+    }
+    std::fs::create_dir_all(dir).map_err(|e| CoreError::from_io(dir, e))?;
+    let copy = dir.join(path.file_name().unwrap_or_default());
+    std::fs::copy(path, &copy).map_err(|e| CoreError::from_io(path, e))?;
+    Ok(copy)
+}
+
+/// Move a copy made by [`keep_copy`] to `to`, where the file was. Never
+/// clobbers (`AlreadyExists`); a parent that went meanwhile is made again.
+/// Between two volumes the bytes go through a hidden temp file next to `to`.
+pub fn put_back(copy: &Path, to: &Path) -> CoreResult<()> {
+    match rename(copy, to) {
+        Err(CoreError::Io { source, .. }) if source.raw_os_error() == Some(libc::EXDEV) => {
+            let tmp = temp_path(to, "tmp")?;
+            let moved = std::fs::copy(copy, &tmp)
+                .map_err(|e| CoreError::from_io(to, e))
+                .and_then(|_| rename(&tmp, to));
+            if moved.is_err() {
+                let _ = std::fs::remove_file(&tmp);
+            } else {
+                let _ = std::fs::remove_file(copy);
+            }
+            moved
+        }
+        other => other,
+    }
+}
+
 /// `<stem> (conflict <host> <YYYY-MM-DD HHMM>)<ext>` next to `path`.
 pub fn conflict_copy_path(path: &Path, host: &str, now: &NaiveDateTime) -> PathBuf {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
@@ -855,6 +894,40 @@ mod tests {
             "Foo (conflict h 2026-09-05 1402 2).md"
         );
         assert_eq!(std::fs::read_to_string(&second).unwrap(), "two");
+    }
+
+    // ADR-0060: what „Rückgängig“ puts back is the file itself, byte for
+    // byte and with its time, and never over a file that took its place.
+    #[test]
+    fn a_kept_copy_goes_back_where_the_file_was() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (vault, kept) = (tmp.path().join("vault"), tmp.path().join("undo"));
+        let note = vault.join("a/Note.md");
+        std::fs::create_dir_all(vault.join("a")).unwrap();
+        std::fs::write(&note, b"one\r\ntwo\xff").unwrap();
+        #[cfg(target_os = "macos")]
+        let before = std::fs::metadata(&note).unwrap().modified().unwrap();
+
+        let copy = keep_copy(&note, &kept).unwrap();
+        std::fs::remove_dir_all(vault.join("a")).unwrap();
+        put_back(&copy, &note).unwrap();
+        assert_eq!(std::fs::read(&note).unwrap(), b"one\r\ntwo\xff");
+        // `std::fs::copy` carries the times on macOS alone; Linux is only CI.
+        #[cfg(target_os = "macos")]
+        assert_eq!(
+            std::fs::metadata(&note).unwrap().modified().unwrap(),
+            before
+        );
+        assert!(!copy.exists());
+
+        let copy = keep_copy(&note, &kept).unwrap();
+        std::fs::write(&note, "someone else's").unwrap();
+        assert!(matches!(
+            put_back(&copy, &note),
+            Err(CoreError::AlreadyExists { .. })
+        ));
+        assert_eq!(std::fs::read_to_string(&note).unwrap(), "someone else's");
+        assert!(copy.exists(), "a refused undo keeps the copy");
     }
 
     /// Moves a real file into the user's Trash, so it is opt-in:

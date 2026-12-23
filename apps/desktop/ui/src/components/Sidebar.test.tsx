@@ -496,7 +496,7 @@ describe("Sidebar", () => {
         expect(dataTransfer.types).toEqual(["application/x-novalis-board"]);
         expect(dataTransfer.effectAllowed).toBe("move");
         expect(fireEvent.dragOver(row("Zeta"), { dataTransfer })).toBe(false);
-        // Placed after it: the cobalt line below the row (spec/02 §4.22).
+        // Placed after it: the accent line below the row (spec/02 §4.22).
         expect(row("Zeta").dataset.sbState).toBe("drop-after");
         fireEvent.drop(row("Zeta"), { dataTransfer });
 
@@ -1175,8 +1175,15 @@ describe("Sidebar", () => {
       expect(meta.querySelector(".sb-status")).toBeNull();
       expect(meta.childElementCount).toBe(0);
       expect(meta.textContent).not.toBe("");
-      // The day stays in the tooltip too: large text may drop it from the meta.
+      // The day stays in the tooltip too: a long name or large text may drop it from the meta.
       expect(row("c.md").getAttribute("title")).toBe("tree.rowTitle");
+      // The name holds the room of its bold form, and the tree says how it is
+      // sorted: by name the day gives way (ADR-0060, styles/app.css).
+      expect(row("c.md").querySelector(".sb-row__name")?.getAttribute("data-nv-word")).toBe("c.md");
+      expect(row("c.md").closest(".nv-tree")?.getAttribute("data-nv-sort")).toBe("name");
+      act(() => useUi.setState({ treeSort: "modified" }));
+      expect(row("c.md").closest(".nv-tree")?.getAttribute("data-nv-sort")).toBe("modified");
+      act(() => useUi.setState({ treeSort: "name" }));
     });
 
     it("says online-only as a grey glyph and word", () => {

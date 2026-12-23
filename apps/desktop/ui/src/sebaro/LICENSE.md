@@ -6,7 +6,7 @@ into a product repository carry this same file (owner decision D76, 2026-10-20).
 | What | Licence |
 |---|---|
 | Icons (the icon set: SVG sources, sprite, `sprite.css`, Compose and VectorDrawable icons) | MIT, text below |
-| CSS and the generated token files (`tokens.css`, `tokens.tailwind.css`, `sebaro.css`, `tokens.json`, `SebaroTheme.kt`, `SebaroTokens.swift`), the component code (Compose wrappers, scripts) | MIT, text below |
+| CSS and the generated token files (`tokens.css`, `tokens.tailwind.css`, `sebaro.css`, `tokens.json`, `SebaroTheme.kt`), the component code (Compose wrappers, scripts) | MIT, text below |
 | Rules and specifications (rule catalogue, part concepts, contracts and guides) | MIT, text below |
 | Tools (generators, checks, gates, tests), also where a copy ships them: the product kit in `product/` (`product_kit.py`, `sign_geometry.py`, `render.mjs`), `brand/og/render.mjs` and the scripts in `checks/` | MIT, text below; `sign_geometry.py` also holds third-party code under MIT, see below |
 | Fonts: sebaro Sans, sebaro Mono and every other font file | SIL Open Font License 1.1, with their own licence texts next to the font files (`*-OFL.txt`, `licenses/`); the MIT licence does not apply to them |

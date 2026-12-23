@@ -1,16 +1,14 @@
 /* The backlinks pane sits under the editor and never grows past a third of
    the pane, so the note it is about stays the larger half. sebaro's window
    has no part under the content (docs/sebaro-luecken.md B „Rückverweise“):
-   the pane is a layer of its own on the ground, with the 2 px ink line above
-   it (EBE-01). sebaro.css builds the head (`sb-list-header`), the rows
+   the pane is a part of the stage, a hairline above it (ADR-0060). sebaro.css builds the head (`sb-list-header`), the rows
    (`sb-row`) and the empty sentence (`sb-list-end`). Tokens only. */
 .backlinks {
   display: flex;
   flex-direction: column;
   min-block-size: 0;
   max-block-size: 33%;
-  border-block-start: var(--sb-x-sebaro-layer-line-width) solid var(--sb-x-sebaro-layer-line-color);
-  background: var(--sb-color-bg);
+  border-block-start: var(--sb-border-width-hairline) solid var(--sb-color-border);
 }
 
 /* An area of F6 (lib/areas.ts, spec/02 §4.20): with no row to press it
@@ -31,7 +29,13 @@
   flex: 1;
   min-block-size: 0;
   overflow-y: auto;
-  padding-block-end: var(--sb-space-2);
+  /* Clear of the fade above the action zone (app.css). */
+  padding-block-end: var(--sb-x-sebaro-fade-height);
+}
+
+/* The stage is the tile already: no tile in it. */
+.backlinks-list > .sb-list {
+  background: none;
 }
 
 /* The rows wrap their name and their line instead of cutting them

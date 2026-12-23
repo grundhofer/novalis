@@ -100,9 +100,11 @@ describe("DocTools", () => {
     open("a.md");
     render(<DocTools />);
 
+    // A letter, named by the word (ADR-0060).
     const bold = tool("menu.edit.bold");
-    expect(bold.className).toBe("sb-text-action sb-text-action--compact");
-    expect(bold.hasAttribute("aria-label")).toBe(false);
+    expect(bold.className).toBe("sb-text-action sb-text-action--compact nv-word-tool");
+    expect(bold.textContent).toContain("editor.tools.bold");
+    expect(bold.getAttribute("data-nv-look")).toBe("bold");
     expect(bold.getAttribute("aria-keyshortcuts")).toBe("Meta+B");
     const boldTip = document.getElementById(bold.getAttribute("aria-describedby")!)!;
     expect(boldTip.className).toBe("sb-tooltip");
@@ -332,12 +334,9 @@ describe("DocTools", () => {
 describe("the tool row's CSS", () => {
   it("leaves the preview switch sebaro's compact 32 px, and keeps the room of its pressed word", () => {
     expect(appCss).not.toContain(".nv-doc-tools > .sb-secondary-action--compact {");
-    expect(appCss).not.toContain("--sb-size-target-pointer");
+    // No target of its own in any rule of the row (the tree's twist has one).
+    expect(appCss).not.toMatch(/\.nv-doc-tools[^{}]*\{[^}]*--sb-size-target-pointer/);
     expect(appCss).toContain(".nv-doc-tools__word::after {");
-    // Pressed, the 3 px edge's 2 px come out of the word's line, not the row.
-    expect(appCss).toContain(
-      '.nv-doc-tools > .sb-secondary-action--compact[aria-pressed="true"] {\n  line-height: calc(var(--sb-type-label-line-height) * 1em - (var(--sb-border-width-strong) - var(--sb-border-width-control)));\n}',
-    );
   });
 
   it("keeps no rule for the switch at the tab row's end", () => {

@@ -1,18 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { commands } from "../ipc/client";
-import { failStart, holdStart, releaseStart, START_FALLBACK_MS, watchStartEnd } from "./start";
-
-vi.mock("../ipc/client", () => ({
-  commands: { startEnded: vi.fn() },
-  unwrap: vi.fn().mockResolvedValue(null),
-}));
+import { failStart, holdStart, releaseStart, START_FALLBACK_MS } from "./start";
 
 describe("the start's hold", () => {
   afterEach(() => {
     releaseStart();
     delete window.sbStart;
-    vi.mocked(commands.startEnded).mockClear();
   });
 
   it("holds sb-start.js once and releases it once", () => {
@@ -48,12 +41,10 @@ describe("the start's hold", () => {
       const root = document.documentElement;
       root.classList.add("sb-starting");
       const overlay = document.createElement("div");
-      overlay.className = "sb-start is-moving";
+      overlay.className = "sb-start";
+      const cancel = vi.fn();
+      overlay.getAnimations = () => [{ cancel } as unknown as Animation];
       document.body.prepend(overlay);
-      const target = document.createElement("span");
-      target.setAttribute("data-sb-start-target", "");
-      target.style.visibility = "hidden";
-      document.body.append(target);
 
       holdStart();
       releaseStart();
@@ -61,12 +52,8 @@ describe("the start's hold", () => {
       expect(root.classList.contains("sb-starting")).toBe(true);
       vi.advanceTimersByTime(1);
       expect(root.classList.contains("sb-starting")).toBe(false);
-      expect(overlay.classList.contains("is-moving")).toBe(false);
-      expect(target.style.visibility).toBe("");
-      // ADR-0052: the window leaves the start's ground with it.
-      expect(commands.startEnded).toHaveBeenCalledTimes(1);
+      expect(cancel).toHaveBeenCalledTimes(1);
       overlay.remove();
-      target.remove();
     } finally {
       vi.useRealTimers();
     }
@@ -101,17 +88,17 @@ describe("the start's hold", () => {
     vi.useFakeTimers();
     try {
       window.sbStart = { hold: vi.fn(), release: vi.fn(), fail: vi.fn() };
-      const target = document.createElement("span");
-      target.setAttribute("data-sb-start-target", "");
-      target.style.visibility = "hidden";
-      document.body.append(target);
+      const overlay = document.createElement("div");
+      overlay.className = "sb-start";
+      const cancel = vi.fn();
+      overlay.getAnimations = () => [{ cancel } as unknown as Animation];
+      document.body.prepend(overlay);
       holdStart();
       releaseStart();
       vi.advanceTimersByTime(START_FALLBACK_MS);
       // No `sb-starting`: the script finished, nothing is touched.
-      expect(target.style.visibility).toBe("hidden");
-      expect(commands.startEnded).not.toHaveBeenCalled();
-      target.remove();
+      expect(cancel).not.toHaveBeenCalled();
+      overlay.remove();
     } finally {
       vi.useRealTimers();
     }
@@ -122,33 +109,5 @@ describe("the start's hold", () => {
       holdStart();
       releaseStart();
     }).not.toThrow();
-  });
-});
-
-// ADR-0052: the window opens in novalis's tile colour, the start's ground,
-// and takes the stored one when the start is over.
-describe("the window's ground after the start", () => {
-  afterEach(() => {
-    delete window.sbStart;
-    vi.mocked(commands.startEnded).mockClear();
-  });
-
-  it("stays the start's until sb-start-done, then is the stored one, once", () => {
-    window.sbStart = { done: false, hold: vi.fn(), release: vi.fn(), fail: vi.fn() };
-    watchStartEnd();
-    expect(commands.startEnded).not.toHaveBeenCalled();
-    document.dispatchEvent(new CustomEvent("sb-start-done"));
-    expect(commands.startEnded).toHaveBeenCalledTimes(1);
-    document.dispatchEvent(new CustomEvent("sb-start-done"));
-    expect(commands.startEnded).toHaveBeenCalledTimes(1);
-  });
-
-  it("is the stored one at once when the start is over or the script is missing", () => {
-    window.sbStart = { done: true, hold: vi.fn(), release: vi.fn(), fail: vi.fn() };
-    watchStartEnd();
-    expect(commands.startEnded).toHaveBeenCalledTimes(1);
-    delete window.sbStart;
-    watchStartEnd();
-    expect(commands.startEnded).toHaveBeenCalledTimes(2);
   });
 });

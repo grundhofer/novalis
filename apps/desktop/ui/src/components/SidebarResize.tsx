@@ -29,10 +29,10 @@ function widthTo(width: number): void {
 
 /**
  * The divider between the sidebar and the content (sebaro's
- * `sb-window__divider`, spec/02 §4.23, DSK-07, ADR-0051). It is the 2 px
- * ink layer line between them (the sidebar drops its own line beside it),
- * with a 24 px pointer target; only the pointer changes on hover, the
- * keyboard shows the focus ring (all sebaro.css). Dragged, it sets
+ * `sb-window__divider`, spec/02 §4.23, DSK-07, ADR-0051). At rest
+ * it is not drawn, the stage's edge divides them (ADR-0060, app.css); it
+ * shows under the pointer, with a 24 px target, and the keyboard shows the
+ * focus ring (sebaro.css). Dragged, it sets
  * the width between 200 and 360 px, and 48 px under the smallest width it
  * collapses the sidebar; dragged out again it opens. A double click gives
  * back the start width. Keys: ← → 8 px, with ⇧ 32 px, Home / End the

@@ -418,10 +418,9 @@ export default function App() {
   if (!ready) return <div className="boot" />;
 
   return (
-    // sebaro's window (spec/02 §4.12, §4.17, DSK-01): the title bar, the body,
-    // the action zone over the whole width; window density gives its rows
-    // 32 px. The body and the action zone enter from below when the start
-    // ends (STR-01, `data-sb-start-enter`).
+    // sebaro's window (spec/02 §4.12, §4.17, DSK-01): the title bar and the
+    // body; window density gives its rows 32 px. The body enters from below
+    // when the start ends (STR-01, `data-sb-start-enter`).
     <div className="sb-window sb-window--fill" data-sb-density="window">
       <TitleBar />
       {/* sebaro's body (spec/02 §4.17, DSK-04): sidebar, divider and content
@@ -436,96 +435,102 @@ export default function App() {
             divider always name it. */}
         <Sidebar />
         <SidebarResize />
-        {/* The settings view stands in the content area while it shows
-            (spec/02 §4.24, ADR-0051 #1): what it covers stays mounted and
-            hidden, so it comes back as it was and the focus can return. */}
-        {settingsView && (
-          <Suspense fallback={null}>
-            <SettingsView />
-          </Suspense>
-        )}
-        <main className="main sb-window__content sb-window__content--flush" hidden={settingsView}>
-          {!vault && !active && !boardVisible ? (
-            // Without a vault and without an open file no tab can exist: no
-            // strip and no panel, the empty state alone in the content,
-            // which sebaro centres there (spec/02 §3.14, NV-E18).
-            <NoVault />
-          ) : (
-            <>
-              {(vault || active) && <TabStrip />}
-              {/* The one panel of the document tabs (spec/02 §4.21). */}
-              <DocPanel>
-                {/* The two hints share sebaro's callout area, which scrolls
-                    what does not fit, so the tool row and the writing area
-                    keep their room in a low window (ADR-0051 #90, D142). A
-                    change on disk asks for a decision and stays whole beside
-                    them. */}
-                <DocHints />
-                <Banner />
-                {/* The tool row of a file in the editor, where a viewer has
-                    its own (ADR-0051 #72, #73); it stays while the preview
-                    switches in and out below it. */}
-                <DocTools />
-                {boardVisible ? (
-                  // The board's chunk is local work: an empty pane while it
-                  // loads, no „Wird geladen …“ (STA-06, ADR-0051 #27.8).
-                  <Suspense fallback={<div className="sb-view__content" aria-busy="true" />}>
-                    <BoardPane />
-                  </Suspense>
-                ) : active && view ? (
-                  // The viewer's chunk is local work: an empty pane while it
-                  // loads, no „Wird geladen …“ (STA-06, ADR-0051 #27.8).
-                  <Suspense fallback={<div className="sb-view__content" aria-busy="true" />}>
-                    <Viewer path={active} kind={view} />
-                  </Suspense>
-                ) : active && !doc ? (
-                  // A note on its way: read, or downloaded from the cloud (§2.3
-                  // rule 7); `tabs.open` removes the tab again if that fails.
-                  // Silent while local, named only for a cloud file after 1 s
-                  // (STA-06, ADR-0051 #27.8).
-                  <Waiting key={active} path={active} />
-                ) : active && doc && second && second !== "markdown" ? (
-                  // The preview's chunk is local work: an empty pane while it
-                  // loads, no „Wird geladen …“ (STA-06, ADR-0051 #27.8). A
-                  // note's preview is the editor's own (ADR-0059), below.
-                  <Suspense fallback={<div className="sb-view__content" aria-busy="true" />}>
-                    {second === "svg" ? <SvgPreview path={active} /> : <TablePreview path={active} kind={second} />}
-                  </Suspense>
-                ) : active && doc ? (
-                  // The editor's chunk is local work: an empty pane while it
-                  // loads, no „Wird geladen …“ (STA-06, ADR-0051 #27.8).
-                  <Suspense fallback={<div className="sb-view__content" aria-busy="true" />}>
-                    <Editor
-                      path={active}
-                      revision={doc.revision}
-                      spellcheck={spellcheck}
-                      invisibles={invisibles}
-                      onFollowLink={followLink}
-                      notePaths={notePaths}
-                      live={second === "markdown"}
-                    />
-                  </Suspense>
-                ) : // Nothing open: the tab strip says how to open a note
-                // (`sb-doc-tabs__none`, DSK-10).
-                null}
-                {/* Under the editor, never beside the board: the board owns the whole
-                    pane, and a backlinks list about a note is meaningless there. A
-                    file from outside the vault has none (ADR-0047). */}
-                {backlinksVisible && !boardVisible && active && !isExternal(active) && (
-                  <Suspense fallback={null}>
-                    <Backlinks />
-                  </Suspense>
-                )}
-              </DocPanel>
-            </>
+        {/* The stage (ADR-0060): what is shown and the action zone under it,
+            one tile beside the sidebar. A document stands on the tile's
+            surface; the boards and the settings are tiles themselves. */}
+        <div className={boardVisible || settingsView ? "nv-stage" : "nv-stage nv-stage--tile"}>
+          {/* The settings view stands in the content area while it shows
+              (spec/02 §4.24, ADR-0051 #1): what it covers stays mounted and
+              hidden, so it comes back as it was and the focus can return. */}
+          {settingsView && (
+            <Suspense fallback={null}>
+              <SettingsView />
+            </Suspense>
           )}
-        </main>
-      </div>
-      {/* sebaro's action zone over the whole width (spec/02 §4.17, EBE-08):
-          the toast at its top, then the bar (StatusBar). */}
-      <div className="sb-bottom-block" data-sb-start-enter="" hidden={settingsView && !zoneSays}>
-        <Toast />
-        <StatusBar />
+          <main className="main sb-window__content sb-window__content--flush" hidden={settingsView}>
+            {!vault && !active && !boardVisible ? (
+              // Without a vault and without an open file no tab can exist: no
+              // strip and no panel, the empty state alone in the content,
+              // which sebaro centres there (spec/02 §3.14, NV-E18).
+              <NoVault />
+            ) : (
+              <>
+                {(vault || active) && <TabStrip />}
+                {/* The one panel of the document tabs (spec/02 §4.21). */}
+                <DocPanel>
+                  {/* The two hints share sebaro's callout area, which scrolls
+                      what does not fit, so the tool row and the writing area
+                      keep their room in a low window (ADR-0051 #90, D142). A
+                      change on disk asks for a decision and stays whole beside
+                      them. */}
+                  <DocHints />
+                  <Banner />
+                  {/* The tool row of a file in the editor, where a viewer has
+                      its own (ADR-0051 #72, #73); it stays while the preview
+                      switches in and out below it. */}
+                  <DocTools />
+                  {boardVisible ? (
+                    // The board's chunk is local work: an empty pane while it
+                    // loads, no „Wird geladen …“ (STA-06, ADR-0051 #27.8).
+                    <Suspense fallback={<div className="sb-view__content" aria-busy="true" />}>
+                      <BoardPane />
+                    </Suspense>
+                  ) : active && view ? (
+                    // The viewer's chunk is local work: an empty pane while it
+                    // loads, no „Wird geladen …“ (STA-06, ADR-0051 #27.8).
+                    <Suspense fallback={<div className="sb-view__content" aria-busy="true" />}>
+                      <Viewer path={active} kind={view} />
+                    </Suspense>
+                  ) : active && !doc ? (
+                    // A note on its way: read, or downloaded from the cloud (§2.3
+                    // rule 7); `tabs.open` removes the tab again if that fails.
+                    // Silent while local, named only for a cloud file after 1 s
+                    // (STA-06, ADR-0051 #27.8).
+                    <Waiting key={active} path={active} />
+                  ) : active && doc && second && second !== "markdown" ? (
+                    // The preview's chunk is local work: an empty pane while it
+                    // loads, no „Wird geladen …“ (STA-06, ADR-0051 #27.8). A
+                    // note's preview is the editor's own (ADR-0059), below.
+                    <Suspense fallback={<div className="sb-view__content" aria-busy="true" />}>
+                      {second === "svg" ? <SvgPreview path={active} /> : <TablePreview path={active} kind={second} />}
+                    </Suspense>
+                  ) : active && doc ? (
+                    // The editor's chunk is local work: an empty pane while it
+                    // loads, no „Wird geladen …“ (STA-06, ADR-0051 #27.8).
+                    <Suspense fallback={<div className="sb-view__content" aria-busy="true" />}>
+                      <Editor
+                        path={active}
+                        revision={doc.revision}
+                        spellcheck={spellcheck}
+                        invisibles={invisibles}
+                        onFollowLink={followLink}
+                        notePaths={notePaths}
+                        live={second === "markdown"}
+                      />
+                    </Suspense>
+                  ) : // Nothing open: the tab strip says how to open a note
+                  // (`sb-doc-tabs__none`, DSK-10).
+                  null}
+                  {/* Under the editor, never beside the board: the board owns the whole
+                      pane, and a backlinks list about a note is meaningless there. A
+                      file from outside the vault has none (ADR-0047). */}
+                  {backlinksVisible && !boardVisible && active && !isExternal(active) && (
+                    <Suspense fallback={null}>
+                      <Backlinks />
+                    </Suspense>
+                  )}
+                </DocPanel>
+              </>
+            )}
+          </main>
+          {/* sebaro's action zone (spec/02 §4.17, EBE-08) under the content,
+              not under the sidebar: the toast at its top, then the bar
+              (StatusBar). */}
+          <div className="sb-bottom-block" hidden={settingsView && !zoneSays}>
+            <Toast />
+            <StatusBar />
+          </div>
+        </div>
       </div>
 
       {overlay.kind === "quickOpen" && (

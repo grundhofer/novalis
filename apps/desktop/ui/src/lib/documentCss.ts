@@ -18,8 +18,8 @@ import { tableNames, type TableWords } from "./tableNames";
  * disc, a circle in a list inside a list, ADR-0051 #88; an `ol` keeps the
  * browser's decimals, since sebaro's `decimal` would override the `type` a
  * book may give it, which the sanitizer keeps), the one link
- * style (LNK-01: the word in text colour over the 2 px cobalt line), the
- * quote's 2 px ink line at its start without ground or italics (TXT-17),
+ * style (LNK-01: the word in text colour over the 2 px accent line), the
+ * quote's 3 px line at its start without ground or italics (TXT-17),
  * code on `surface-sunken` like `pre.sb-code`, tables as `sb-table`
  * (DAT-05: label heads over the `border-strong` line, hairline rows, no
  * vertical lines, no stripes, tabular figures; a `th` in `tbody` in
@@ -69,7 +69,7 @@ li > * + :is(p, blockquote, pre, div),
 li > :is(p, ul, ol, blockquote, pre, div) + :is(ul, ol) { margin-block-start: var(--sb-space-2); }
 blockquote {
   padding-inline-start: var(--sb-space-4);
-  border-inline-start: var(--sb-x-sebaro-layer-line-width) solid var(--sb-x-sebaro-layer-line-color);
+  border-inline-start: var(--sb-border-width-strong) solid var(--sb-color-border-strong);
   font-style: normal;
 }
 blockquote > :last-child { margin-block-end: 0; }

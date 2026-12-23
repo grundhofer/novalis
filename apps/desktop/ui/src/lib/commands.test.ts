@@ -35,6 +35,7 @@ vi.mock("../ipc/client", () => {
       rename: vi.fn(),
       systemOpen: vi.fn(),
       trash: vi.fn(),
+      trashUndo: vi.fn(),
       contextMenu: vi.fn(),
       stateSave: vi.fn(),
     },
@@ -615,30 +616,101 @@ describe("board.newCard in the palette", () => {
   });
 });
 
-// AKT-08 (ADR-0051): the question names what goes, the text says where it
-// goes and that it comes back from there, the button repeats the verb.
+// ADR-0060: a file goes to the Trash at once and comes back with
+// „Rückgängig“; only a folder that holds something is asked about, by name,
+// saying where it goes, the button repeating the verb (AKT-08).
 describe("moving to the Trash", () => {
-  it("names the file or folder and says it can come back", () => {
-    stubStores();
-    useVault.setState({
-      selected: "notes/a.md",
-      children: { notes: [entry("notes/a.md", false), entry("notes/old", true)] },
-    });
+  const { close, move } = useTabs.getState();
+  const { reveal, focus } = useVault.getState();
+  const { save } = useEditorSave.getState();
+  afterEach(() => {
+    useTabs.setState({ close, move, tabs: [], active: null });
+    useVault.setState({ reveal, focus });
+    useEditorSave.setState({ save, docs: {} });
+    useUi.setState({ prompt: null, toast: null, message: null });
+  });
+
+  function stub() {
+    const stores = stubStores();
+    const close = vi.fn().mockResolvedValue(undefined);
+    const move = vi.fn();
+    const reveal = vi.fn().mockResolvedValue(undefined);
+    const focus = vi.fn();
+    useTabs.setState({ close, move, tabs: ["notes/b.md", "notes/a.md"], active: "notes/a.md" });
+    useVault.setState({ reveal, focus, selected: "notes/a.md" });
+    useEditorSave.setState({ docs: {} });
+    vi.mocked(commands.trash).mockClear();
+    vi.mocked(commands.trashUndo).mockClear();
+    vi.mocked(unwrap).mockReset();
+    return { ...stores, close, move, reveal, focus };
+  }
+
+  it("moves a file at once, and „Rückgängig“ brings it and its tab back", async () => {
+    const stores = stub();
+    vi.mocked(unwrap).mockResolvedValueOnce({ kind: "trashed", undo: true } as never);
 
     dispatchCommand("tree.trash");
-    let prompt = useUi.getState().prompt;
-    expect(prompt?.titleKey).toBe("app.confirmTrash.title");
-    expect(prompt?.titleValues).toEqual({ name: "a.md" });
-    expect(prompt?.confirm?.bodyKey).toBe("app.confirmTrash.body");
-    expect(prompt?.confirm?.confirmKey).toBe("app.confirmTrash.confirm");
+    await flush();
+    expect(commands.trash).toHaveBeenCalledWith("notes/a.md", false);
+    expect(useUi.getState().prompt).toBeNull();
+    expect(stores.close).toHaveBeenCalledWith("notes/a.md");
+    expect(stores.reload).toHaveBeenCalledWith("notes");
+    const toast = useUi.getState().toast!;
+    expect(toast).toMatchObject({ key: "app.trashed", values: { name: "a.md" }, action: { labelKey: "app.undo" } });
 
-    useUi.setState({ prompt: null });
-    useVault.setState({ selected: "notes/old" });
+    vi.mocked(unwrap).mockResolvedValueOnce(null as never);
+    await toast.action!.run();
+    expect(commands.trashUndo).toHaveBeenCalledWith("notes/a.md");
+    expect(stores.open).toHaveBeenCalledWith("notes/a.md", { background: false });
+    expect(stores.move).toHaveBeenCalledWith("notes/a.md", 1);
+    expect(stores.reveal).toHaveBeenCalledWith("notes/a.md");
+  });
+
+  it("says when there is no way back but the Trash", async () => {
+    stub();
+    vi.mocked(unwrap).mockResolvedValueOnce({ kind: "trashed", undo: false } as never);
     dispatchCommand("tree.trash");
-    prompt = useUi.getState().prompt;
-    expect(prompt?.titleValues).toEqual({ name: "old" });
-    expect(prompt?.confirm?.bodyKey).toBe("app.confirmTrash.bodyFolder");
+    await flush();
+    expect(useUi.getState().toast).toEqual({ key: "app.trashedNoUndo", values: { name: "a.md" } });
+  });
+
+  it("puts nothing over a file that has taken the name since", async () => {
+    const stores = stub();
+    vi.mocked(unwrap).mockResolvedValueOnce({ kind: "trashed", undo: true } as never);
+    dispatchCommand("tree.trash");
+    await flush();
+    vi.mocked(unwrap).mockRejectedValueOnce(new NovalisError({ code: "already_exists" } as never));
+    await useUi.getState().toast!.action!.run();
+    expect(useUi.getState().message?.key).toBe("tree.trashUndoTaken");
+    expect(stores.open).not.toHaveBeenCalled();
+  });
+
+  it("saves what is typed first, and keeps a file whose text cannot be saved", async () => {
+    stub();
+    const save = vi.fn().mockResolvedValue(undefined);
+    useEditorSave.setState({ save, docs: { "notes/a.md": { path: "notes/a.md", text: "x", dirty: true } as never } });
+    dispatchCommand("tree.trash");
+    await flush();
+    expect(save).toHaveBeenCalledWith("notes/a.md");
     expect(commands.trash).not.toHaveBeenCalled();
+    expect(useUi.getState().message).toMatchObject({ key: "tree.trashUnsaved", values: { name: "a.md" } });
+  });
+
+  it("asks before a folder that holds something, and moves it on the answer", async () => {
+    stub();
+    useVault.setState({ selected: "notes/old" });
+    vi.mocked(unwrap).mockResolvedValueOnce({ kind: "needsConfirm" } as never);
+    dispatchCommand("tree.trash");
+    await flush();
+    const prompt = useUi.getState().prompt!;
+    expect(prompt.titleKey).toBe("app.confirmTrash.title");
+    expect(prompt.titleValues).toEqual({ name: "old" });
+    expect(prompt.confirm).toMatchObject({ bodyKey: "app.confirmTrash.bodyFolder", confirmKey: "app.confirmTrash.confirm" });
+    expect(useUi.getState().toast).toBeNull();
+
+    vi.mocked(unwrap).mockResolvedValueOnce({ kind: "trashed", undo: false } as never);
+    await prompt.submit("");
+    expect(commands.trash).toHaveBeenLastCalledWith("notes/old", true);
   });
 });
 
@@ -668,7 +740,7 @@ describe("deleting a board", () => {
     expect(commands.trash).not.toHaveBeenCalled();
 
     await prompt!.submit("");
-    expect(commands.trash).toHaveBeenCalledWith("boards/plan");
+    expect(commands.trash).toHaveBeenCalledWith("boards/plan", true);
     expect(useBoard.getState().boards.map((b) => b.slug)).toEqual(["ideas"]);
     expect(useBoard.getState().board).toBeNull();
     expect(useUi.getState().activeBoard).toBeNull();

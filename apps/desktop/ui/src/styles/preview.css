@@ -22,7 +22,6 @@
   min-height: 0;
   overflow: auto;
   padding: var(--sb-space-5) var(--sb-space-8) 0;
-  background: var(--sb-color-bg);
 }
 
 /* The room under the last line, so it can scroll up the pane: 40vh, never
@@ -229,7 +228,8 @@
   min-height: 0;
   overflow: auto;
   padding-inline: var(--sb-space-4);
-  background: var(--sb-color-bg);
+  /* Clear of the fade above the action zone (app.css). */
+  padding-block-end: var(--sb-x-sebaro-fade-height);
 }
 
 /* One line whose height follows the root font; never seen. */
@@ -253,7 +253,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--sb-color-bg);
+  background: var(--nv-ground);
 }
 
 .table-body {
@@ -286,8 +286,7 @@
   min-height: 0;
   align-items: center;
   justify-content: center;
-  padding: var(--sb-space-4);
-  background: var(--sb-color-bg);
+  padding: var(--sb-space-4) var(--sb-space-4) var(--sb-x-sebaro-fade-height);
 }
 
 .svg-preview-image {

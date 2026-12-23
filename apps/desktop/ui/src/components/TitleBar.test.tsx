@@ -48,11 +48,10 @@ describe("TitleBar", () => {
     expect(screen.getByText("app.name").className).toBe("sb-window__name");
   });
 
-  it("shows the product kit's tile unchanged, hidden beside the name, as the start's target", () => {
+  it("shows the product kit's tile unchanged, hidden beside the name", () => {
     const { container } = render(<TitleBar />);
     const tile = container.querySelector(".sb-sign-tile.sb-sign-tile--32")!;
     expect(tile.getAttribute("aria-hidden")).toBe("true");
-    expect(tile.hasAttribute("data-sb-start-target")).toBe(true);
     // The file as the kit wrote it (sebaro-product/, ZEI-07), as the parser writes it back.
     const exported = document.createElement("span");
     exported.innerHTML = tileSvg;

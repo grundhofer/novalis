@@ -94,8 +94,20 @@ export const commands = {
 	/**
 	 *  Move to the Trash with `NsFileManager` (no prompt, no entitlement — the
 	 *  §4.5 decision). A cloud-only file is refused rather than materialized.
+	 * 
+	 *  A file and an empty folder go at once and can come back with
+	 *  [`trash_undo`] (ADR-0060). A folder that holds anything, hidden files
+	 *  included, goes only when `confirmed`; without it nothing moves and the
+	 *  answer is `needsConfirm`.
 	 */
-	trash: (path: string) => typedError<null, IpcError>(__TAURI_INVOKE("trash", { path })),
+	trash: (path: string, confirmed: boolean) => typedError<TrashDto, IpcError>(__TAURI_INVOKE("trash", { path, confirmed })),
+	/**
+	 *  „Rückgängig“ after [`trash`] (ADR-0060): the file, or the empty folder,
+	 *  is where it was again. Only the last one, and never over something that
+	 *  has taken its place since (`already_exists`). What lies in the Trash
+	 *  stays there.
+	 */
+	trashUndo: (path: string) => typedError<null, IpcError>(__TAURI_INVOKE("trash_undo", { path })),
 	/**
 	 *  Hand something to macOS's own opener, `/usr/bin/open` — no plugin, and
 	 *  novalis itself opens no connection (docs/PRIVACY.md): `reveal` shows a
@@ -188,12 +200,6 @@ export const commands = {
 	 *  `docs/SETTINGS.md` (PLAN.md §4.1).
 	 */
 	stateSave: (uiState: UiStateDto) => typedError<null, IpcError>(__TAURI_INVOKE("state_save", { uiState })),
-	/**
-	 *  The start is over in the page (`sb-start-done`, ADR-0052): the window
-	 *  leaves the start's ground, novalis's tile colour, for the ground of the
-	 *  stored choice, which a resize shows at the window's edge from now on.
-	 */
-	startEnded: () => typedError<null, IpcError>(__TAURI_INVOKE("start_ended")),
 };
 
 /** Events */
@@ -407,6 +413,11 @@ export type CardDto = {
 export type CardOpDto = { kind: "add"; title: string; column: string | null; notes: string[]; position: PositionDto } | { kind: "retitle"; id: string; title: string } | 
 /**  The empty string clears the description. */
 { kind: "setDescription"; id: string; description: string } | { kind: "move"; id: string; column: string | null; position: PositionDto } | { kind: "linkNote"; id: string; path: string } | { kind: "unlinkNote"; id: string; path: string } | { kind: "remove"; id: string } | 
+/**
+ *  Take the tombstone back: „Rückgängig“ after `Remove` (ADR-0060). The
+ *  card keeps its column and its place.
+ */
+{ kind: "restore"; id: string } | 
 /**
  *  To another board's first column, last, same id (ADR-0019); the source
  *  keeps a tombstone.
@@ -715,7 +726,7 @@ export type SettingsDto = {
 	version: number,
 	language: LanguageDto,
 	appearance: AppearanceDto,
-	tone: ToneDto,
+	light: boolean,
 	editor: EditorSettingsDto,
 	spellcheck: boolean,
 	reduceMotion: boolean,
@@ -724,14 +735,14 @@ export type SettingsDto = {
 
 /**
  *  A partial settings update. Absent fields stay as they are; there are only
- *  the four settings of PLAN.md §4.1, `reduceMotion` (ADR-0049) and `tone`
- *  (ADR-0051) plus the `lastVault` state key, which the shell writes itself
+ *  the four settings of PLAN.md §4.1, `reduceMotion` (ADR-0049) and `light`
+ *  (ADR-0060) plus the `lastVault` state key, which the shell writes itself
  *  when a vault opens.
  */
 export type SettingsPatchDto = {
 	language: LanguageDto | null,
 	appearance: AppearanceDto | null,
-	tone: ToneDto | null,
+	light: boolean | null,
 	fontSize: number | null,
 	spellcheck: boolean | null,
 	reduceMotion: boolean | null,
@@ -760,7 +771,12 @@ export type TagListDto = {
 	indexed: boolean,
 };
 
-export type ToneDto = "cool" | "warm";
+/**  What `trash` did (ADR-0060). */
+export type TrashDto = 
+/**  In the Trash; `undo` when `trash_undo` can put it back. */
+{ kind: "trashed"; undo: boolean } | 
+/**  A folder with something in it, and nobody was asked: nothing moved. */
+{ kind: "needsConfirm" };
 
 /**
  *  The two file orders of the tree: by name ascending (PLAN.md §4.2), or by

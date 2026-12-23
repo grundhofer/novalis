@@ -74,7 +74,7 @@ export const EDITOR_LOOKS: Readonly<Record<string, Record<string, string>>> = {
   // the text (spec/02 §4.25.2): its rows carry their own ground and
   // hairline; the panels only keep the editor's text colour.
   ".cm-panels": {
-    backgroundColor: "var(--sb-color-bg)",
+    backgroundColor: "var(--nv-ground)",
     color: "var(--sb-color-text)",
   },
   ".cm-panels.cm-panels-top": { borderBottom: "none" },
@@ -89,10 +89,10 @@ export const EDITOR_LOOKS: Readonly<Record<string, Record<string, string>>> = {
   ".cm-line.nv-heading-2": {
     fontSize: "1.25em",
   },
-  // The quote's line is sebaro's: the 2 px ink line, 16 px to the text
-  // (TXT-17, `.sb-quote__text`); the text is `text-muted` from its tag.
+  // The quote's line is sebaro's for a quote in running text: 3 px
+  // `border-strong`, 16 px to the text; the text is `text-muted` from its tag.
   ".cm-line.nv-quote": {
-    borderLeft: "var(--sb-x-sebaro-layer-line-width) solid var(--sb-x-sebaro-layer-line-color)",
+    borderLeft: "var(--sb-border-width-strong) solid var(--sb-color-border-strong)",
     paddingLeft: "var(--sb-space-4)",
   },
   // Front matter and a code block's lines read in sebaro Mono at the code
@@ -114,8 +114,8 @@ export const EDITOR_LOOKS: Readonly<Record<string, Record<string, string>>> = {
   // highlighter's `t.list` rule gives `text`.
   ".cm-line.nv-task-done, .cm-line.nv-task-done span": { color: "var(--sb-color-text-muted)" },
   // The task box looks like sebaro's checkbox (spec/02 §2.4, EIN-03): a
-  // 2 px `border-strong` edge, radius 4; done, the edge and the drawn check
-  // in accent, no fill. Sized to the text, not 20 px. The check is out of
+  // 2 px `border-strong` edge, radius 4; done, filled in accent with the
+  // drawn check on it. Sized to the text, not 20 px. The check is out of
   // flow, so a done box sits on the line as an open one does.
   ".nv-checkbox": {
     position: "relative",
@@ -131,6 +131,7 @@ export const EDITOR_LOOKS: Readonly<Record<string, Record<string, string>>> = {
   },
   ".nv-checkbox.nv-checked": {
     borderColor: "var(--sb-color-accent)",
+    backgroundColor: "var(--sb-color-accent)",
   },
   ".nv-checkbox.nv-checked::after": {
     content: '""',
@@ -141,9 +142,19 @@ export const EDITOR_LOOKS: Readonly<Record<string, Record<string, string>>> = {
     height: "0.5em",
     translate: "-50% -50%",
     boxSizing: "border-box",
-    border: "solid var(--sb-color-accent)",
+    border: "solid var(--sb-color-on-accent)",
     borderWidth: "0 2px 2px 0",
     transform: "rotate(45deg)",
+  },
+  // The format tools over a selection (./selectionTools, ADR-0060): a small
+  // floating bar, so the one soft shadow; over sebaro's tooltip.
+  "&.cm-editor .cm-tooltip.nv-selection-tools": {
+    display: "flex",
+    gap: "var(--sb-space-0-5)",
+    padding: "var(--sb-space-1)",
+    borderRadius: "var(--sb-radius-control)",
+    backgroundColor: "var(--sb-color-control-fill)",
+    boxShadow: "var(--sb-elevation-overlay-shadow)",
   },
   // The live preview (ADR-0059, livePreview.ts): what stands where a
   // marker stepped aside. A bullet in the text's colour, as the rendered
