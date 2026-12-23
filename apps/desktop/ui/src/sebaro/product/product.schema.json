@@ -13,12 +13,12 @@
     "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "The product's id, kebab-case: the value of data-sb-product, part of the Android resource names (sb_sign_<id>) and the id SebaroProductInfo.kt passes."},
     "name": {"$ref": "#/$defs/text", "description": "The product's name as it writes it: the title of the sign and tile SVGs and, unless web.name says otherwise, the manifest's name."},
     "shortName": {"$ref": "#/$defs/text", "description": "The launcher label, the manifest's short_name. Default: name. Launchers cut labels longer than about 12 characters."},
-    "tile": {"enum": ["studio", "collaboration", "everyday", "learning", "tools", "media", "money", "system", "placeholder"], "description": "The purpose group of the sign tile (palette signTiles.groups, D50, D51): it gives the tile's ground and the sign's colour, the same in light and dark. The kit takes the groups from the copy's product/tiles.json. \"placeholder\" (Graphit, D150) is the starters' tile until a product picks its own group, which it does before its first release: the kit builds it and warns."},
+    "tile": {"enum": ["studio", "money", "everyday", "learning", "media", "collaboration", "tools", "placeholder"], "description": "The purpose group (palette signTiles.groups): it gives the app colour, which stands in the sign's accent part and in the filled part of the Spur. Every tile has the same blue ground. The kit takes the groups from the copy's product/tiles.json. \"studio\" is the family itself and has no app colour. \"placeholder\" is the starters' group until a product picks its own, which it does before its first release: the kit builds it and warns."},
     "sign": {
       "type": "object",
       "additionalProperties": false,
       "required": ["glyph"],
-      "description": "The sign as paths on the 24-unit grid ((0, 0) top left, y down), in one colour. The same format as products[].glyph of a signs.json (shared/SIGNS-GUIDE.md section 2).",
+      "description": "The sign as paths on the 24-unit grid ((0, 0) top left, y down): white, one part in the app colour. The same format as products[].glyph of a signs.json (shared/SIGNS-GUIDE.md section 2).",
       "properties": {
         "glyph": {"$ref": "#/$defs/glyph", "description": "The drawing, at the base stroke."},
         "glyphSmall": {"$ref": "#/$defs/glyph", "description": "Optional simpler drawing for 24 px and below (favicon, notification icon, the small tile), also at the base stroke: the kit applies the heavier stroke of the small sizes itself."}
@@ -32,12 +32,24 @@
         "name": {"$ref": "#/$defs/text", "description": "The manifest's name where it differs from name."},
         "themeColor": {"$ref": "#/$defs/colour", "description": "The manifest's theme_color. Default: the system's light ground."},
         "backgroundColor": {"$ref": "#/$defs/colour", "description": "The manifest's background_color. Default: the system's light ground."},
-        "headThemeColor": {"type": "boolean", "description": "Whether head.snippet.html carries the two theme-color tags (the grounds per scheme, with the tone grounds). Default: true. theme-color.json is written either way."},
+        "headThemeColor": {"type": "boolean", "description": "Whether head.snippet.html carries the two theme-color tags (the ground per scheme). Default: true. theme-color.json is written either way."},
         "manifest": {
           "type": "object",
           "propertyNames": {"pattern": "^(?!(name|short_name|theme_color|background_color|icons)$)"},
           "description": "Web App Manifest members written as they are into manifest.webmanifest (lang, dir, id, start_url, scope, display, description, ...). Not name, short_name, theme_color, background_color (the fields above say them) and not icons (written by the kit)."
         }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data", "permissions", "backup", "network"],
+      "description": "Optional (kit 1.6.0): what the product does with data, in four facts. The source of tools/steckbrief.py in the maintainers' repository, which writes a privacy block in German and English and the frame of the store texts from it. The kit draws nothing from it and leaves it out of the declaration's meaning, so adding or changing it makes no folder stale.",
+      "properties": {
+        "data": {"type": "array", "items": {"$ref": "#/$defs/words"}, "description": "The kinds of data the product stores, each in German and English as a privacy text names them (\"Deine Notizen\" / \"Your notes\"). Empty for a product that stores nothing."},
+        "permissions": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}, "description": "The Android permissions of the release, as their short names (POST_NOTIFICATIONS, CAMERA); the merged manifest's, libraries included. Empty for none or for a product without Android."},
+        "backup": {"type": "boolean", "description": "Whether the product writes a backup or export file that the person keeps elsewhere (an automatic backup, an export): then its data do not only stay on this device."},
+        "network": {"type": "boolean", "description": "Whether the product itself sends or fetches anything over the network (the INTERNET permission, a server, a fetch)."}
       }
     },
     "outputs": {
@@ -50,6 +62,7 @@
   },
   "$defs": {
     "text": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "words": {"type": "object", "additionalProperties": false, "required": ["de", "en"], "properties": {"de": {"$ref": "#/$defs/text"}, "en": {"$ref": "#/$defs/text"}}},
     "colour": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"},
     "glyph": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/path"}},
     "path": {
@@ -62,7 +75,8 @@
         "width": {"type": "number", "maximum": 12, "description": "Stroke width in grid units, greater than 0. Default: the system's base stroke. Strokes only."},
         "cap": {"enum": ["butt", "round", "square"], "description": "Default: the system's. Strokes only."},
         "join": {"enum": ["miter", "round", "bevel"], "description": "Default: the system's. Strokes only."},
-        "fillRule": {"enum": ["nonzero", "evenodd"], "description": "Default nonzero. Fills only."}
+        "fillRule": {"enum": ["nonzero", "evenodd"], "description": "Default nonzero. Fills only."},
+        "part": {"enum": ["accent"], "description": "This path carries the app colour of the tile group: the moment the product is about. At most one part of a sign; the sign must also read in one colour."}
       }
     }
   },

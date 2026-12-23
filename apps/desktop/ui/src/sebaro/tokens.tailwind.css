@@ -1,8 +1,8 @@
 /* generated — do not edit.
  * sebaroDesign token contract 2.1 · draft "sebaro" · palette "sebaro"
- * source: systems/sebaro/tokens/tokens.json (sha256 d5185a125799376b)
- *         palettes/sebaro.json (sha256 8eff705277592a50)
- * builder: tools/build_tokens.py 2.1.0 · spec: shared/TOKEN-CONTRACT.md
+ * source: systems/sebaro/tokens/tokens.json (sha256 c1207b7c5c9d5e7d)
+ *         palettes/sebaro.json (sha256 07a1472fdf0e9b1e)
+ * builder: tools/build_tokens.py 2.2.0 · spec: shared/TOKEN-CONTRACT.md
  *
  * Tailwind CSS v4 bridge. Import order:
  *   @import "tailwindcss";
@@ -66,9 +66,22 @@
   --color-primary-action-hover: var(--sb-color-primary-action-hover);
   --color-primary-action-pressed: var(--sb-color-primary-action-pressed);
   --color-on-primary-action: var(--sb-color-on-primary-action);
-  --color-primary-action-outline: var(--sb-color-primary-action-outline);
+  --color-control-fill: var(--sb-color-control-fill);
+  --color-place-fill: var(--sb-color-place-fill);
+  --color-on-place-fill: var(--sb-color-on-place-fill);
+  --color-track: var(--sb-color-track);
+  --color-outline-hidden: var(--sb-color-outline-hidden);
   --color-hover-fill: var(--sb-color-hover-fill);
   --color-pressed-fill: var(--sb-color-pressed-fill);
+  --color-light-calm-core: var(--sb-color-light-calm-core);
+  --color-light-calm-halo: var(--sb-color-light-calm-halo);
+  --color-light-calm-reach: var(--sb-color-light-calm-reach);
+  --color-light-ready-core: var(--sb-color-light-ready-core);
+  --color-light-ready-halo: var(--sb-color-light-ready-halo);
+  --color-light-ready-reach: var(--sb-color-light-ready-reach);
+  --color-light-done-core: var(--sb-color-light-done-core);
+  --color-light-done-halo: var(--sb-color-light-done-halo);
+  --color-light-done-reach: var(--sb-color-light-done-reach);
   --color-dataviz-categorical-1: var(--sb-dataviz-categorical-1);
   --color-dataviz-categorical-2: var(--sb-dataviz-categorical-2);
   --color-dataviz-categorical-3: var(--sb-dataviz-categorical-3);
@@ -84,24 +97,12 @@
   --color-dataviz-diverging-3: var(--sb-dataviz-diverging-3);
   --color-dataviz-diverging-4: var(--sb-dataviz-diverging-4);
   --color-dataviz-diverging-5: var(--sb-dataviz-diverging-5);
-  --color-tile-studio: var(--sb-tile-studio);
-  --color-tile-studio-glyph: var(--sb-tile-studio-glyph);
-  --color-tile-collaboration: var(--sb-tile-collaboration);
-  --color-tile-collaboration-glyph: var(--sb-tile-collaboration-glyph);
-  --color-tile-everyday: var(--sb-tile-everyday);
-  --color-tile-everyday-glyph: var(--sb-tile-everyday-glyph);
-  --color-tile-learning: var(--sb-tile-learning);
-  --color-tile-learning-glyph: var(--sb-tile-learning-glyph);
-  --color-tile-tools: var(--sb-tile-tools);
-  --color-tile-tools-glyph: var(--sb-tile-tools-glyph);
-  --color-tile-media: var(--sb-tile-media);
-  --color-tile-media-glyph: var(--sb-tile-media-glyph);
-  --color-tile-money: var(--sb-tile-money);
-  --color-tile-money-glyph: var(--sb-tile-money-glyph);
-  --color-tile-system: var(--sb-tile-system);
-  --color-tile-system-glyph: var(--sb-tile-system-glyph);
-  --color-tile-placeholder: var(--sb-tile-placeholder);
-  --color-tile-placeholder-glyph: var(--sb-tile-placeholder-glyph);
+  --color-tile-money-track: var(--sb-tile-money-track);
+  --color-tile-everyday-track: var(--sb-tile-everyday-track);
+  --color-tile-learning-track: var(--sb-tile-learning-track);
+  --color-tile-media-track: var(--sb-tile-media-track);
+  --color-tile-collaboration-track: var(--sb-tile-collaboration-track);
+  --color-tile-tools-track: var(--sb-tile-tools-track);
   --color-syntax-keyword: var(--sb-syntax-keyword);
   --color-syntax-string: var(--sb-syntax-string);
   --color-syntax-constant: var(--sb-syntax-constant);

@@ -4,7 +4,7 @@
 A product declares itself in `sebaro.product.json` (PRODUCT-CONTRACT.md and product.schema.json in product/ of a
 copy): its id and name, the group of its sign tile, its sign as paths on the 24-unit grid and what its website
 needs. This kit draws the product's sign tile, launcher layers, notification icon, the start of an Android app,
-favicon SVG, web manifest and head snippet from it and from one data file of the system, `product/tiles.json` (tile groups, foot colours,
+favicon SVG, web manifest and head snippet from it and from one data file of the system, `product/tiles.json` (tile groups, the ground's colours,
 grounds, stroke masters, the measures of the raster files, the font of the name in the Play feature graphic).
 
     python3 product_kit.py build sebaro.product.json --copy <copy> --out <folder> [--render]
@@ -54,12 +54,12 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True      # run from a copy, the kit leaves nothing in it: no __pycache__ beside this file
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
-import sign_geometry as GEO  # noqa: E402  (path data, glyphs, stroke masters, the foot tile; standard library)
+import sign_geometry as GEO  # noqa: E402  (path data, glyphs, stroke masters, the blue tile; standard library)
 from sign_geometry import fmt  # noqa: E402
 
-TOOL_VERSION = "1.5.0"   # 1.5.0 (the owner, 2026-11-28): the tile's foot is thinner, its band 13.5 of 72 units instead of 18.5, and the symbol moves down with the line (sign_geometry.FOOT_LAYOUT): every tile, launcher layer, favicon, raster source and the Play feature graphic change, tiles.json does not; tile.radius may be at most the foot's cap (sign_geometry.foot_max_radius, 13/72) instead of 0.25; 1.4.0 (D150): the tile group "placeholder" (PLACEHOLDER_TILE), the starters' tile until a product picks its own: build and check take it and print a warning that names the fix, the exit code stays; outputs unchanged; 1.3.1: `tiles` is a command only in tools/ of the maintainers' repository (WORKSHOP), not in a copy, whose --help shows build and check alone; the head, two docstrings, a comment and --help name no path of the maintainers' repository as the place of the contract, and that repository by its name, sebaro-foundry; outputs unchanged; 1.3.0 (the owner's look of 2026-11-14): the Play feature graphic android/play-feature-1024x500.png (24-bit RGB) with its source render/android/play-feature-1024x500.svg: the tile's ground, line and band in the scale of the Play icon, the sign and the product's name in the name font of tiles.json, which the source embeds; tiles.json 1.2 with "font"; 1.2.0 (D148 stage 6c): check compares the declaration by its meaning (the record's declaration.meaning, the sha256 of its JSON with sorted keys and no white space), so a formatter's white space or key order is not „stale“, a record of 1.1 is still read by its bytes; sign/tile-small.svg for web and desktop, the tile's form below 32 px as Android's sb_sign_<id>_small; NOTICE.md, the terms of the folder's files; record 1.2; 1.1.0 (D148 stage 6a): the start of an Android app (sb_symbol_<id>, sb_splash_symbol_<id>, sebaro_start*.xml with Theme.Sebaro.Start), one SVG per raster file in render/ with the record's "raster" list, check reads the renderer's record (missing, edited, stale by sha256; --no-raster), build --render runs product/render.mjs, tiles.json 1.1 with the raster measures, record 1.1; 1.0.0 (D148 stage 2): first version
+TOOL_VERSION = "2.0.0"
 SCHEMA_VERSION = "1.0"                  # sebaro.product.json (PRODUCT-CONTRACT)
-TILES_FORMAT = "1.2"                    # product/tiles.json (1.2: "font"; 1.1: "raster")
+TILES_FORMAT = "2.0"                    # product/tiles.json
 RECORD_FORMAT = "1.2"                   # sebaro-product.json (1.2: declaration.meaning; 1.1: "raster" instead of "notProduced")
 NOTICE_NAME = "NOTICE.md"               # <folder>/NOTICE.md: under what terms the folder's files stand (1.2.0)
 RASTER_RECORD_FORMAT = "1.0"            # sebaro-product-raster.json, written by the renderer
@@ -81,7 +81,7 @@ RASTER_VIEWPORTS = {"any": 72.0, "play": round(SAFE_DP * 180 / 140, 4), "appleTo
 RASTER_DESKTOP_BODY_PX = 824
 RASTER_SQUIRCLE_EXPONENT = 5.0
 DESKTOP_ICON_PX = 1024
-PLAY_ICON_PX = 512                      # android/play-store-512.png: the feature graphic takes its scale (px per dp)
+PLAY_ICON_PX = 512                      # android/play-store-512.png
 # The Play feature graphic (1.3.0; the owner's look of 2026-11-14, five Android apps): Play wants exactly 1024 x 500,
 # JPEG or 24-bit PNG without alpha; the sign's 24-unit box and the name in px, the name in the name font of tiles.json
 PLAY_FEATURE = "android/play-feature-1024x500.png"
@@ -90,6 +90,7 @@ PLAY_FEATURE_SIGN_PX = 172
 PLAY_FEATURE_NAME_PX = 92
 PLAY_FEATURE_NAME_WEIGHT = 600
 PLAY_FEATURE_NAME_MIN_PX = 64           # a name wider than its room is set smaller in whole px down to this, then refused
+PLAY_FEATURE_MARGIN_PX = 64             # the least distance of the row from the sides
 PLAY_FEATURE_GAP_PX = 52                # between the sign's box and the name, as in the five accepted graphics
 OUTPUT_KINDS = ("android", "web", "desktop")
 SVG_NS = "http://www.w3.org/2000/svg"
@@ -97,7 +98,7 @@ XLINK_NS = "http://www.w3.org/1999/xlink"
 LAYERS = ("background", "foreground", "monochrome")
 STATUS_ICON = "ic_stat_notify.xml"      # res/drawable/: notification small icon
 SPLASH_XML = "sebaro_splash.xml"        # res/values[-night]/: windowSplashScreenBackground colour
-START_XML = "sebaro_start.xml"          # res/values/: the start's ground; res/values-v31/: Theme.Sebaro.Start with the splash
+START_XML = "sebaro_start.xml"          # res/values-v31/: Theme.Sebaro.Start with the splash
 START_THEME_XML = "sebaro_start_theme.xml"   # res/values/: Theme.Sebaro.Start for API 30 and before
 FAVICON_ICO_PX = (32, 16, 48)           # the entries of favicon.ico in file order, each drawn for its own size
 THEME_COLOR_JSON = "theme-color.json"   # web/: the browser-bar colours the head snippet's tags are made from
@@ -128,6 +129,16 @@ def sha256_bytes(b: bytes) -> str:
 
 # ============================================================================= colours
 
+# the one gradient of the kit: the lit ground of the tile and of the launcher canvas
+GROUND_PAINTS = {f"url(#{GEO.ground_id(a)})": a for a in (False, True)}
+_GROUND_KEY = re.compile(rf"\b({GEO.GROUND_ID})-(?!canvas\b)[a-z0-9-]+")
+
+
+def plain_ground(text: str) -> str:
+    """An inline tile's ground carries its product in the id (sign_geometry.ground_id); a file of its own has no need."""
+    return _GROUND_KEY.sub(r"\1", text)
+
+
 _NAMED = {"black": (0, 0, 0, 1.0), "white": (255, 255, 255, 1.0)}
 
 
@@ -143,6 +154,9 @@ def parse_color(value: str, *, allow_current: bool) -> tuple[int, int, int, floa
         return "currentColor"
     if low in _NAMED:
         return _NAMED[low]
+    ground = re.sub(r"\) #[0-9a-fA-F]{6}$", ")", v)     # the ground's fallback colour is for pages (ground_elements)
+    if ground in GROUND_PAINTS:
+        return ground
     if low.startswith("url("):
         raise ValueError(f"paint server {v!r} (gradients/patterns) is not supported")
     m = re.fullmatch(r"#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", v)
@@ -367,6 +381,19 @@ def parse_viewbox(value: str | None) -> tuple[float, float, float, float] | None
     return nums[0], nums[1], nums[2], nums[3]
 
 
+def ground_problems(defs: ET.Element, where: str) -> list[str]:
+    """<defs> may hold the kit's own ground gradient and nothing else; its colours are read by ground_stops()."""
+    ids = {GEO.ground_id(a) for a in (False, True)}
+    return [f"{where}: <{_local(e.tag)}> {e.get('id')!r} is not supported (only the tile's ground, {sorted(ids)})"
+            for e in defs if isinstance(e.tag, str) and not (_local(e.tag) == "radialGradient" and e.get("id") in ids)]
+
+
+def ground_stops(text: str) -> list[tuple[str, str]]:
+    """[(offset, colour)] of the ground gradient in an SVG text."""
+    root = ET.fromstring(text)
+    return [(s.get("offset"), s.get("stop-color")) for s in root.iter() if _local(str(s.tag)) == "stop"]
+
+
 def parse_xml(text: str, label: str) -> ET.Element:
     if "<!ENTITY" in text:
         raise SvgSubsetError(label, ["XML entity declarations are not allowed"])
@@ -383,7 +410,7 @@ def parse_svg_subset(text: str, label: str, *, allow_current: bool = False, prec
                      fragment: bool = False) -> tuple[tuple | None, Group, list[str]]:
     """Parse the documented subset into a tree. Returns (viewBox, root group, warnings).
     Raises SvgSubsetError listing every problem found (fail loud, not first-error-only)."""
-    root = parse_xml(text, label)
+    root = parse_xml(plain_ground(text), label)
     problems: list[str] = []
     warnings: list[str] = []
     try:
@@ -445,6 +472,9 @@ def parse_svg_subset(text: str, label: str, *, allow_current: bool = False, prec
             counts[ctag] = counts.get(ctag, 0) + 1
             cwhere = f"{where}/{ctag}[{counts[ctag]}]" + (f"#{child.get('id')}" if child.get("id") else "")
             if ctag in IGNORED_ELEMENTS:
+                continue
+            if ctag == "defs":
+                problems.extend(ground_problems(child, cwhere))
                 continue
             if ctag == "g":
                 group.children.append(walk(child, cwhere, eff, False))
@@ -508,6 +538,21 @@ def shape_paints(shape: Shape) -> tuple[Any, Any, float, float]:
 
 # ============================================================================= VectorDrawable
 
+def ground_vector(d: str, stops: list, adaptive: bool, ind: str, precision: int) -> list[str]:
+    """The lit ground as a path. A VectorDrawable knows round gradients only, so a round one stands in a group
+    stretched sideways and the outline is narrowed by the same share before: the outline keeps its shape."""
+    cx, cy, rx, ry = GEO.ground_box(adaptive)
+    k = rx / ry
+    return [f'{ind}<group android:scaleX="{fmt(k, 6)}" android:pivotX="{fmt(cx, precision)}">',
+            f"{ind}    <path",
+            f'{ind}        android:pathData="{normalize_d(d, (1 / k, 1.0, cx - cx / k, 0.0), 4)}">',
+            f'{ind}        <aapt:attr name="android:fillColor">',
+            f'{ind}            <gradient android:type="radial" android:centerX="{fmt(cx, precision)}" '
+            f'android:centerY="{fmt(cy, precision)}" android:gradientRadius="{fmt(ry, precision)}">',
+            *[f'{ind}                <item android:offset="{o}" android:color="{c}"/>' for o, c in stops],
+            f"{ind}            </gradient>", f"{ind}        </aapt:attr>", f"{ind}    </path>", f"{ind}</group>"]
+
+
 def svg_to_vector_drawable(text: str, label: str, *, width_dp: float | None = None,
                            height_dp: float | None = None, precision: int = 3, source: str | None = None,
                            tool: str = KIT_PATH) -> str:
@@ -518,9 +563,11 @@ def svg_to_vector_drawable(text: str, label: str, *, width_dp: float | None = No
         raise SvgSubsetError(label, ["root <svg> needs a viewBox"])
     minx, miny, w, h = vb
     problems: list[str] = []
+    stops = ground_stops(text)
     lines = ['<?xml version="1.0" encoding="utf-8"?>',
              f"<!-- generated by {tool}{' from ' + esc(source) if source else ''} — do not edit -->",
-             '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
+             '<vector xmlns:android="http://schemas.android.com/apk/res/android"'
+             + ('\n    xmlns:aapt="http://schemas.android.com/aapt"' if stops else ""),
              f'    android:width="{fmt(width_dp or w)}dp"',
              f'    android:height="{fmt(height_dp or h)}dp"',
              f'    android:viewportWidth="{fmt(w)}"',
@@ -556,6 +603,11 @@ def svg_to_vector_drawable(text: str, label: str, *, width_dp: float | None = No
             if stroke is not None and not math.isclose(abs(scale[0]), abs(scale[1]), rel_tol=1e-6):
                 problems.append(f"{child.where}: stroked shape under a non-uniform scale (stroke width would "
                                 "be ambiguous in VectorDrawable)")
+            if fill in GROUND_PAINTS:
+                if stroke is not None or fa < 1:
+                    problems.append(f"{child.where}: the lit ground takes no stroke and no opacity")
+                lines.extend(ground_vector(child.d, stops, GROUND_PAINTS[fill], ind, precision))
+                continue
             attrs = [f'android:pathData="{child.d}"']
             if fill is not None:
                 attrs.append(f'android:fillColor="{hex6(fill)}"')
@@ -599,11 +651,10 @@ def svg_to_vector_drawable(text: str, label: str, *, width_dp: float | None = No
 @dataclasses.dataclass(frozen=True)
 class Stamp:
     """What an output's head says about its origin: the tool, the file its drawing comes from, and where the grounds
-    and the splash rule are written. The defaults are the kit's own; tools/brand_assets.py passes the workshop's."""
+    are written. The defaults are the kit's own; tools/brand_assets.py passes the workshop's."""
     tool: str = KIT_PATH
     source: str = DECLARATION_NAME
     grounds: str = f'{TILES_PATH} "grounds"'
-    splash: str = "PRODUCT-CONTRACT section 5"
 
     @property
     def generated(self) -> str:
@@ -617,7 +668,7 @@ class Stamp:
 
 SPLASH_COLOURS_XML = """<?xml version="1.0" encoding="utf-8"?>
 <!-- {generated}. Android 12+ splash screen ({scheme} scheme): windowSplashScreenBackground = the system's {scheme}
-     bg ({grounds}); the icon is the adaptive launcher icon ({splash}). -->
+     bg ({grounds}), the quiet ground the app icon stands on at the start. -->
 <resources>
     <color name="sebaro_splash_background">{colour}</color>
 </resources>
@@ -644,8 +695,7 @@ def adaptive_icon_xml(stamp: Stamp) -> str:
 
 def splash_colours_xml(scheme: str, colour: str, stamp: Stamp) -> str:
     """res/values[-night]/sebaro_splash.xml: the splash ground of one scheme (the system's bg)."""
-    return SPLASH_COLOURS_XML.format(generated=stamp.generated, scheme=scheme, colour=colour, grounds=stamp.grounds,
-                                     splash=stamp.splash)
+    return SPLASH_COLOURS_XML.format(generated=stamp.generated, scheme=scheme, colour=colour, grounds=stamp.grounds)
 
 
 def sign_drawable_names(pid: str) -> tuple[str, str]:
@@ -683,39 +733,17 @@ def manifest_text(full: dict) -> str:
     return json.dumps(full, indent=2, ensure_ascii=False) + "\n"
 
 
-def theme_colors(grounds: dict, tokens: dict | None = None) -> dict:
-    """The browser-bar colours, one source for web/theme-color.json and the head snippet's tags: the grounds per
-    scheme, plus per tone variant of a tokens.json (TOKEN-CONTRACT §10.4, e.g. sebaro's "warm") its bg per scheme,
-    listed only when it differs from the grounds."""
-    out: dict[str, Any] = {"light": grounds["light"], "dark": grounds["dark"]}
-    tones = {}
-    for tone, modes in sorted(((tokens or {}).get("variants") or {}).items()):
-        if not isinstance(modes, dict) or not re.fullmatch(r"[a-z][a-z0-9-]*", str(tone)):
-            continue
-        vals = {m: (modes.get(m) or {}).get("bg") if isinstance(modes.get(m), dict) else None for m in ("light", "dark")}
-        if all(isinstance(v, str) for v in vals.values()) and any(vals[m].upper() != str(out[m]).upper() for m in vals):
-            tones[tone] = vals
-    if tones:
-        out["tones"] = tones
-    return out
-
-
-def theme_color_json(colors: dict, tags: bool, stamp: Stamp) -> str:
-    """web/theme-color.json. headTags: whether this product's head.snippet.html carries the tags."""
-    doc = {"$generated": stamp.generated, "headTags": tags, "light": colors["light"], "dark": colors["dark"]}
-    if colors.get("tones"):
-        doc["tones"] = colors["tones"]
+def theme_color_json(grounds: dict, tags: bool, stamp: Stamp) -> str:
+    """web/theme-color.json: the grounds per scheme, the colours of the browser bar. headTags: whether this product's
+    head.snippet.html carries the tags."""
+    doc = {"$generated": stamp.generated, "headTags": tags, "light": grounds["light"], "dark": grounds["dark"]}
     return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
 
 
-def theme_color_meta(colors: dict) -> str:
-    """The two theme-color tags of a head snippet, made from theme_colors(): the ground per scheme, and each tone that
-    differs as data-sb-tone-<tone>="<its bg in that scheme>", which a page script puts into content while the tone is on."""
-    lines = []
-    for mode in ("light", "dark"):
-        extra = "".join(f' data-sb-tone-{t}="{v[mode]}"' for t, v in sorted((colors.get("tones") or {}).items()))
-        lines.append(f'<meta name="theme-color" content="{colors[mode]}" media="(prefers-color-scheme: {mode})"{extra}>\n')
-    return "".join(lines)
+def theme_color_meta(grounds: dict) -> str:
+    """The two theme-color tags of a head snippet: the ground per scheme."""
+    return "".join(f'<meta name="theme-color" content="{grounds[mode]}" media="(prefers-color-scheme: {mode})">\n'
+                   for mode in ("light", "dark"))
 
 
 def head_snippet(stamp: Stamp, theme_meta: str = "") -> str:
@@ -731,23 +759,24 @@ def head_snippet(stamp: Stamp, theme_meta: str = "") -> str:
 
 @dataclasses.dataclass
 class Tile:
-    """The fixed paints and the corner of a sign tile (D143/D144): the group's ground and sign colour, the same in
-    light and dark, the foot's band and line, the radius as a share of the edge."""
-    ground: str
+    """The fixed paints and the corner of an app icon, the same in light and dark: the lit blue ground (light, middle,
+    edge), the sign's colour, the app colour of the sign's accent part, the radius as a share of the edge."""
+    ground: dict
     ink: str
-    foot: dict
+    accent: str | None
     radius: float
 
 
-def layer_svg(sign: GEO.SizedGlyphs, tile: Tile, name: str, title: str) -> str:
-    """One layer of the adaptive launcher icon on the 108-dp canvas. background: the tile's ground with line and band,
-    full bleed. foreground: the sign in the tile's sign colour. monochrome: sign and band in one colour, the line a gap."""
+def layer_svg(sign: GEO.SizedGlyphs, tile: Tile, name: str, title: str, *, edge: float | None = None) -> str:
+    """One layer of the adaptive launcher icon on the 108-dp canvas. background: the lit ground, full bleed. foreground:
+    the sign with its accent part, `edge` sets its box (launcher_body). monochrome: the whole sign in one colour, so its
+    parts must read without colour."""
     if name == "background":
-        body = f'<rect width="108" height="108" fill="{tile.ground}"/>' + GEO.foot_elements(tile.foot, adaptive=True)
+        body = GEO.ground_elements(tile.ground, adaptive=True)
+    elif name == "foreground":
+        body = GEO.sign_elements(sign, tile.ink, tile.accent, adaptive=True, edge=edge)
     else:
-        body = GEO.foot_symbol(sign, tile.ink if name == "foreground" else "#000000", adaptive=True)
-        if name == "monochrome":
-            body += GEO.foot_elements(tile.foot, adaptive=True, mono="#000000")
+        body = GEO.sign_elements(sign, "#000000", adaptive=True)
     return f'<svg xmlns="{SVG_NS}" viewBox="0 0 108 108"><title>{esc(title)}</title>{body}</svg>\n'
 
 
@@ -774,16 +803,17 @@ def notify_icon_xml(svg_text: str, label: str, *, source: str, tool: str = KIT_P
 
 def favicon_svg(sign: GEO.SizedGlyphs, strokes: GEO.StrokeMasters, tile: Tile, px: int, name: str) -> str:
     """The favicon drawn for px (16, 32, 48): the whole tile; below 32 px its small form with the 16-px stroke master."""
-    body = GEO.foot_tile(sign, tile.foot, tile.ground, tile.ink, tile.radius, small=px < 32, grammar=strokes)
+    body = GEO.sign_tile(sign, tile.ground, tile.ink, tile.accent, tile.radius, small=px < 32, grammar=strokes)
     return f'<svg xmlns="{SVG_NS}" viewBox="0 0 72 72" width="16" height="16"><title>{esc(name)}</title>{body}</svg>\n'
 
 
-def tile_svg(sign: GEO.SizedGlyphs, tile: Tile, name: str, *, small: bool = False,
+def tile_svg(sign: GEO.SizedGlyphs, tile: Tile, pid: str, name: str, *, small: bool = False,
              strokes: GEO.StrokeMasters | None = None) -> str:
     """The tile as the launcher shows it, 72 x 72, for app lists and headers: the base form for 32 px and above, with
     small the form below 32 px (1.2.0), the drawing of the favicon and of Android's sb_sign_<id>_small: the small
-    sign (`glyphSmall` where the declaration has one) with the stroke master of 16 px, the heavier foot."""
-    body = GEO.foot_tile(sign, tile.foot, tile.ground, tile.ink, tile.radius, small=small, grammar=strokes)
+    sign (`glyphSmall` where the declaration has one) with the stroke master of 16 px, a little larger. It is inlined
+    into pages, so its gradient carries the product's id."""
+    body = GEO.sign_tile(sign, tile.ground, tile.ink, tile.accent, tile.radius, small=small, grammar=strokes, key=pid)
     return (f'<svg xmlns="{SVG_NS}" viewBox="0 0 72 72" width="72" height="72" role="img">'
             f'<title>{esc(name)}</title>{body}</svg>\n')
 
@@ -796,7 +826,7 @@ def sign_svg(sign: GEO.SizedGlyphs, strokes: GEO.StrokeMasters, name: str, *, sm
 def in_app_tile_xml(sign: GEO.SizedGlyphs, strokes: GEO.StrokeMasters, tile: Tile, *, small: bool, label: str,
                     tool: str = KIT_PATH) -> str:
     """sb_sign_<id>.xml / sb_sign_<id>_small.xml: the complete tile in its fixed colours as a 72-dp VectorDrawable."""
-    body = GEO.foot_tile(sign, tile.foot, tile.ground, tile.ink, tile.radius, small=small, grammar=strokes)
+    body = GEO.sign_tile(sign, tile.ground, tile.ink, tile.accent, tile.radius, small=small, grammar=strokes)
     return svg_to_vector_drawable(f'<svg xmlns="{SVG_NS}" viewBox="0 0 72 72">{body}</svg>', label, width_dp=72,
                                   height_dp=72, tool=tool)
 
@@ -808,42 +838,29 @@ def resource_id(pid: str) -> str:
     return re.sub(r"[^a-z0-9_]", "_", pid.lower())
 
 
-def start_symbol_names(pid: str) -> tuple[str, str]:
-    """The drawables of the start: the symbol SbStartSymbol reads by name (`sb_symbol_<id>`) and the one the
-    platform splash of API 31 and later shows."""
-    res = resource_id(pid)
-    return f"sb_symbol_{res}.xml", f"sb_splash_symbol_{res}.xml"
+def splash_symbol_name(pid: str) -> str:
+    """The drawable the platform splash of API 31 and later shows."""
+    return f"sb_splash_symbol_{resource_id(pid)}.xml"
 
 
-def start_symbol_xml(glyph: GEO.Glyph, colour: str, *, splash: bool, label: str, tool: str = KIT_PATH) -> str:
-    """The bare sign in the sign colour of its tile group, without tile and foot (D144). The start symbol is 96 dp.
-    The splash symbol stands in the middle third of a 288-dp field: the platform's canvas for an icon without a
-    background, so the sign has the size SbStart gives it instead of filling the canvas."""
-    x0, y0, side = glyph.view()
-    if splash:
-        svg = (f'<svg xmlns="{SVG_NS}" viewBox="0 0 72 72"><g transform="translate(24 24)">'
-               f'{glyph.svg_elements(colour)}</g></svg>')
-        return svg_to_vector_drawable(svg, label, width_dp=288, height_dp=288, tool=tool)
-    svg = (f'<svg xmlns="{SVG_NS}" viewBox="{fmt(x0)} {fmt(y0)} {fmt(side)} {fmt(side)}">'
-           f'{glyph.svg_elements(colour)}</svg>')
-    return svg_to_vector_drawable(svg, label, width_dp=96, height_dp=96, tool=tool)
-
-
-def start_colour_xml(colour: str) -> str:
-    """res/values/sebaro_start.xml: the ground of the start, the tile colour of the product's group."""
-    return f'<resources><color name="sebaro_start_background">{colour}</color></resources>\n'
+def splash_symbol_xml(sign: GEO.SizedGlyphs, tile: Tile, *, label: str, tool: str = KIT_PATH) -> str:
+    """The app icon in the middle third of a 288-dp field, the platform's canvas for an icon without a background: so it
+    stands at the 96 dp SbStart gives it, and the change from the platform's start to the app's does not move it."""
+    body = GEO.sign_tile(sign, tile.ground, tile.ink, tile.accent, tile.radius)
+    return svg_to_vector_drawable(f'<svg xmlns="{SVG_NS}" viewBox="-72 -72 216 216">{body}</svg>', label, width_dp=288,
+                                  height_dp=288, tool=tool)
 
 
 def start_theme_xml(pid: str | None = None) -> str:
-    """Theme.Sebaro.Start on the copy's Theme.Sebaro. Without a product id res/values/sebaro_start_theme.xml: the
-    ground alone, for API 30 and before. With one res/values-v31/sebaro_start.xml: the platform splash with the
-    product's splash symbol."""
-    splash = ""
-    if pid is not None:
-        splash = ('<item name="android:windowSplashScreenBackground">@color/sebaro_start_background</item>'
-                  f'<item name="android:windowSplashScreenAnimatedIcon">@drawable/{start_symbol_names(pid)[1][:-4]}</item>')
-    return ('<resources><style name="Theme.Sebaro.Start" parent="Theme.Sebaro">' + splash
-            + '<item name="android:windowBackground">@color/sebaro_start_background</item></style></resources>\n')
+    """Theme.Sebaro.Start, the start of the app on the system's quiet ground, which its parent Theme.Sebaro gives the
+    window. Without a product id res/values/sebaro_start_theme.xml, for API 30 and before; with one
+    res/values-v31/sebaro_start.xml: the platform splash with the product's icon."""
+    if pid is None:
+        return '<resources><style name="Theme.Sebaro.Start" parent="Theme.Sebaro" /></resources>\n'
+    return ('<resources><style name="Theme.Sebaro.Start" parent="Theme.Sebaro">'
+            '<item name="android:windowSplashScreenBackground">@color/sebaro_splash_background</item>'
+            f'<item name="android:windowSplashScreenAnimatedIcon">@drawable/{splash_symbol_name(pid)[:-4]}</item>'
+            '</style></resources>\n')
 
 
 # ============================================================================= one SVG per raster file
@@ -854,10 +871,10 @@ def viewport_box(v: float) -> str:
     return f"{fmt(o, 4)} {fmt(o, 4)} {fmt(v, 4)} {fmt(v, 4)}"
 
 
-def launcher_body(sign: GEO.SizedGlyphs, tile: Tile) -> str:
-    """Background and foreground of the adaptive launcher icon as one drawing on the 108-dp canvas."""
-    return (f'<rect width="108" height="108" fill="{tile.ground}"/>' + GEO.foot_elements(tile.foot, adaptive=True)
-            + GEO.foot_symbol(sign, tile.ink, adaptive=True))
+def launcher_body(sign: GEO.SizedGlyphs, tile: Tile, edge: float | None = None) -> str:
+    """Background and foreground of the launcher icon as one drawing on the 108-dp canvas; `edge` sets the sign's box."""
+    return (GEO.ground_elements(tile.ground, adaptive=True)
+            + GEO.sign_elements(sign, tile.ink, tile.accent, adaptive=True, edge=edge))
 
 
 def squircle_d(centre: float, radius: float, exponent: float, steps: int = 360) -> str:
@@ -875,8 +892,9 @@ def icon_svg(sign: GEO.SizedGlyphs, tile: Tile, px: int, viewport: float, *, rou
              squircle: float | None = None) -> str:
     """The source of a square raster drawn at px: the middle `viewport` dp of the launcher icon, full bleed, or cut:
     with `rounded` to the tile's rounded square, with `squircle` to a superellipse of that exponent (the body of a
-    desktop icon). The cut is a clip path in the units of the canvas."""
-    body, clip = launcher_body(sign, tile), None
+    desktop icon). The cut is a clip path in the units of the canvas. A cut icon keeps the tile's larger sign; an uncut
+    one may still meet a round mask."""
+    body, clip = launcher_body(sign, tile, GEO.SIGN_EDGE["base"] if rounded or squircle else None), None
     if squircle:
         clip = f'<path d="{squircle_d(CANVAS_DP / 2, viewport / 2, squircle)}"/>'
     elif rounded and tile.radius:
@@ -888,20 +906,11 @@ def icon_svg(sign: GEO.SizedGlyphs, tile: Tile, px: int, viewport: float, *, rou
     return f'<svg xmlns="{SVG_NS}" viewBox="{viewport_box(viewport)}" width="{px}" height="{px}">{body}</svg>\n'
 
 
-def play_feature_layout(play_viewport: float) -> dict:
-    """The measures of the Play feature graphic in px (1.3.0). Band and line have the scale of the Play icon, 512 px
-    for the middle `play_viewport` dp of the launcher canvas, and end with the field as they end with that icon: the
-    foot's drawing (sign_geometry.foot_elements) set on the canvas `canvas_y` px from the top, `scale` px per dp. The
-    sign and the name stand in one row above the line, as far from the sides as the sign from the line and the top."""
-    w, h = PLAY_FEATURE_PX
-    scale = PLAY_ICON_PX / play_viewport
-    canvas_y = h - (CANVAS_DP + play_viewport) / 2 * scale       # the Play icon's lower edge is the field's
-    _, _, _, line_top, _, band_top = GEO.FOOT_LAYOUT["base"]
-    offset = (CANVAS_DP - 72) / 2                                  # the 72-dp tile in the middle of the canvas
-    line_y = canvas_y + (line_top + offset) * scale
-    margin = (line_y - PLAY_FEATURE_SIGN_PX) / 2
-    return {"scale": scale, "canvasY": canvas_y, "lineY": line_y, "bandY": canvas_y + (band_top + offset) * scale,
-            "margin": margin, "row": w - 2 * margin,
+def play_feature_layout() -> dict:
+    """The measures of the Play feature graphic in px: sign and name in one row, centred, at least the margin from the
+    sides."""
+    w, margin = PLAY_FEATURE_PX[0], PLAY_FEATURE_MARGIN_PX
+    return {"margin": margin, "row": w - 2 * margin,
             "nameMaxPx": math.floor(w - 2 * margin - PLAY_FEATURE_SIGN_PX - PLAY_FEATURE_GAP_PX)}
 
 
@@ -912,31 +921,29 @@ def font_face_css(font: dict) -> str:
             f'format("{font["format"]}");font-weight:{lo} {hi};font-style:normal;font-display:block}}')
 
 
-def play_feature_svg(name: str, glyph: GEO.Glyph, tile: Tile, font: dict, play_viewport: float) -> str:
-    """The source of the Play feature graphic, 1024 x 500 (1.3.0): the whole field in the tile's ground; at the bottom
-    the line and the band of the tile's foot in the scale of the Play icon (play_feature_layout); in the field above
-    the line the sign (its 24-unit box PLAY_FEATURE_SIGN_PX) and beside it the product's name in the name font, both
-    in the tile's sign colour, one row centred across and down. No other text, so it holds in every language. The
+def play_feature_svg(name: str, glyph: GEO.Glyph, tile: Tile, font: dict) -> str:
+    """The source of the Play feature graphic, 1024 x 500: the icon's lit ground over the whole field, the sign (its
+    24-unit box PLAY_FEATURE_SIGN_PX) and beside it the product's name in the name font, one row centred across and down.
+    No other text, so it holds in every language. The
     row is HTML in a foreignObject, so the browser sets the name with its own font and centres the row by its real
     width; the renderer sets a name wider than its room smaller, in whole px down to PLAY_FEATURE_NAME_MIN_PX, and
     refuses it below that or when the font does not draw every character (data-sb-fit, product/render.mjs 1.3.0)."""
     w, h = PLAY_FEATURE_PX
-    lay = play_feature_layout(play_viewport)
+    lay = play_feature_layout()
     x0, y0, side = glyph.view()
     family = font["family"].replace('"', "")
     sign = (f'<svg xmlns="{SVG_NS}" viewBox="{fmt(x0)} {fmt(y0)} {fmt(side)} {fmt(side)}" width="{PLAY_FEATURE_SIGN_PX}" '
-            f'height="{PLAY_FEATURE_SIGN_PX}" style="display:block;flex:none">{glyph.svg_elements(tile.ink)}</svg>')
+            f'height="{PLAY_FEATURE_SIGN_PX}" style="display:block;flex:none">{glyph.svg_elements(tile.ink, accent=tile.accent)}</svg>')
     text = (f'<span data-sb-fit="" data-sb-fit-min="{PLAY_FEATURE_NAME_MIN_PX}" style="flex:none;max-width:'
             f'{lay["nameMaxPx"]}px;white-space:nowrap;font-family:&quot;{esc(family)}&quot;;font-weight:'
             f'{PLAY_FEATURE_NAME_WEIGHT};font-style:normal;font-size:{PLAY_FEATURE_NAME_PX}px;line-height:1;'
             f'letter-spacing:-0.01em;font-kerning:normal;font-synthesis:none;color:{tile.ink}">{esc(name)}</span>')
-    row = (f'<foreignObject x="{fmt(lay["margin"], 4)}" y="0" width="{fmt(lay["row"], 4)}" height="{fmt(lay["lineY"], 4)}">'
+    row = (f'<foreignObject x="{fmt(lay["margin"], 4)}" y="0" width="{fmt(lay["row"], 4)}" height="{h}">'
            f'<div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;'
            f'gap:{PLAY_FEATURE_GAP_PX}px;width:100%;height:100%;margin:0;padding:0">{sign}{text}</div></foreignObject>')
-    foot = (f'<g transform="translate(0 {fmt(lay["canvasY"], 4)}) scale({fmt(w / CANVAS_DP, 6)} {fmt(lay["scale"], 6)})">'
-            f'{GEO.foot_elements(tile.foot, adaptive=True)}</g>')
+    ground = f'<g transform="scale({fmt(w / GEO.TILE, 6)} {fmt(h / GEO.TILE, 6)})">{GEO.ground_elements(tile.ground)}</g>'
     return (f'<svg xmlns="{SVG_NS}" viewBox="0 0 {w} {h}" width="{w}" height="{h}"><style>{font_face_css(font)}</style>'
-            f'<rect width="{w}" height="{h}" fill="{tile.ground}"/>{foot}{row}</svg>\n')
+            f'{ground}{row}</svg>\n')
 
 
 # ============================================================================= product/tiles.json
@@ -945,10 +952,9 @@ def play_feature_svg(name: str, glyph: GEO.Glyph, tile: Tile, font: dict, play_v
 class Tiles:
     """What the kit needs of a system, as its copy ships it in product/tiles.json."""
     system: str
-    groups: dict                    # id -> {"tile", "glyph", "css", "kotlin"}
-    foot: dict                      # {"band", "line"}
+    groups: dict                    # id -> {"accent", "track": {"light", "dark"}, "css", "kotlin"}; accent None: no app colour
+    ground: dict                    # {"light", "middle", "edge"}: the icon's lit ground
     grounds: dict                   # {"light", "dark"}: the system's bg
-    tones: dict                     # tone -> {"light", "dark"}: the bg of a tone variant that differs
     radius: float                   # corner radius of a tile as a share of its edge
     strokes: GEO.Strokes
     notify_pad: float               # dp around the notification icon's sign
@@ -958,14 +964,7 @@ class Tiles:
     sha256: str = ""
 
     def tile(self, group: str) -> Tile:
-        g = self.groups[group]
-        return Tile(g["tile"].upper(), g["glyph"].upper(), self.foot, self.radius)
-
-    def theme_colors(self) -> dict:
-        out: dict[str, Any] = {"light": self.grounds["light"], "dark": self.grounds["dark"]}
-        if self.tones:
-            out["tones"] = self.tones
-        return out
+        return Tile(self.ground, "#FFFFFF", self.groups[group]["accent"], self.radius)
 
 
 def tiles_doc(tokens: dict, brand: dict, registry: dict, *, kotlin_package: str | None = None,
@@ -973,21 +972,18 @@ def tiles_doc(tokens: dict, brand: dict, registry: dict, *, kotlin_package: str 
     """The content of product/tiles.json, from a system's dist/tokens.json, brand/brand.config.json and the grammar of
     brand/signs.json, and `font`, the name font of the Play feature graphic (name_font(): family, weight range,
     format, file name and its bytes as base64). It names no product: of signTiles it takes the groups' colours and
-    names, not their product lists. Raises KitError for a system the kit cannot draw (it draws the tile with the fixed
-    foot only) and without a font."""
+    names, not their product lists. Raises KitError for a system the kit cannot draw (it draws the blue
+    tile only) and without a font."""
     signs = brand.get("signs") if isinstance(brand, dict) else None
     if not isinstance(signs, dict):
         raise KitError("brand.config.json has no \"signs\" section: the kit draws sign tiles only")
     tile_cfg = signs.get("tile") or {}
     if tile_cfg.get("source") != "signTiles" or not isinstance(tokens.get("signTiles"), dict):
         raise KitError("the kit needs signs.tile.source \"signTiles\" and signTiles in dist/tokens.json (tile groups)")
-    if signs.get("foot") is None or signs.get("code") is not None:
-        raise KitError("the kit draws the tile with the fixed foot only: brand.config.json needs signs.foot and no "
-                       "signs.code")
     if (signs.get("favicon") or {}).get("style", "tile") != "tile":
         raise KitError("the kit draws the tile favicon only: signs.favicon.style must be \"tile\"")
     try:
-        foot = GEO.resolve_foot(signs["foot"], tokens)
+        ground = GEO.resolve_ground(tokens)
     except ValueError as exc:
         raise KitError(str(exc)) from exc
     try:
@@ -995,7 +991,7 @@ def tiles_doc(tokens: dict, brand: dict, registry: dict, *, kotlin_package: str 
         pad = signs["notification"]["paddingDp"]
         bg = tokens["tokens"]["color.bg"]
         grounds = {"light": bg["light"], "dark": bg["dark"]}
-        groups = {gid: {"tile": g["tile"], "glyph": g["glyph"], "css": g["css"], "kotlin": g["kotlin"]}
+        groups = {gid: {"accent": g["accent"], "track": g["track"], "css": g["css"], "kotlin": g["kotlin"]}
                   for gid, g in tokens["signTiles"].items()}
         grammar = registry["grammar"]
         stroke = {k: grammar["stroke"][k] for k in ("width", "cap", "join")}
@@ -1010,12 +1006,9 @@ def tiles_doc(tokens: dict, brand: dict, registry: dict, *, kotlin_package: str 
         "format": TILES_FORMAT,
         "system": (tokens.get("meta") or {}).get("slug", ""),
         "groups": groups,
-        "foot": foot,
+        "ground": ground,
         "grounds": grounds,
     }
-    tones = theme_colors(grounds, tokens).get("tones")
-    if tones:
-        doc["tones"] = tones
     doc["tile"] = {"radius": radius}
     doc["sign"] = {"stroke": stroke, "strokeBySize": list(grammar.get("strokeBySize") or [])}
     doc["notification"] = {"paddingDp": pad}
@@ -1072,23 +1065,23 @@ def tiles_from_doc(doc: Any, sha256: str = "") -> Tiles:
         probs.append("groups must be a non-empty object")
         groups = {}
     for gid, g in groups.items():
-        if not isinstance(g, dict) or not all(isinstance(g.get(k), str) for k in ("tile", "glyph", "css", "kotlin")):
-            probs.append(f"groups.{gid} needs tile, glyph, css and kotlin")
+        if not isinstance(g, dict) or set(g) != {"accent", "track", "css", "kotlin"}:
+            probs.append(f"groups.{gid} needs accent, track, css and kotlin")
             continue
-        colour(g["tile"], f"groups.{gid}.tile")
-        colour(g["glyph"], f"groups.{gid}.glyph")
-    foot, grounds = section("foot"), section("grounds")
-    for key, v, names in (("foot", foot, ("band", "line")), ("grounds", grounds, ("light", "dark"))):
+        if (g["accent"] is None) != (g["track"] is None):
+            probs.append(f"groups.{gid}: accent and track are both set or both null")
+        elif g["accent"] is not None:
+            colour(g["accent"], f"groups.{gid}.accent")
+            for m in ("light", "dark"):
+                colour(g["track"].get(m) if isinstance(g["track"], dict) else None, f"groups.{gid}.track.{m}")
+    ground, grounds = section("ground"), section("grounds")
+    for key, v, names in (("ground", ground, GEO.GROUND_STOPS), ("grounds", grounds, ("light", "dark"))):
         if set(v) != set(names):
             probs.append(f"{key} must have exactly {' and '.join(names)}")
         else:
             for n in names:
                 colour(v[n], f"{key}.{n}")
-    tones = doc.get("tones", {})
-    if not isinstance(tones, dict) or any(not isinstance(t, dict) or set(t) != {"light", "dark"} for t in tones.values()):
-        probs.append("tones must map a tone to its light and dark ground")
-        tones = {}
-    radius = number(section("tile").get("radius"), 0.0, GEO.foot_max_radius(), "tile.radius")
+    radius = number(section("tile").get("radius"), 0.0, 0.5, "tile.radius")
     pad = number(section("notification").get("paddingDp"), 0.0, 4.0, "notification.paddingDp")
     stroke = section("sign").get("stroke")
     stroke = stroke if isinstance(stroke, dict) else {}
@@ -1136,8 +1129,8 @@ def tiles_from_doc(doc: Any, sha256: str = "") -> Tiles:
         probs.append(f"kotlin.package must be a package name, got {package!r}")
     if probs:
         raise KitError(f"{where}: " + "; ".join(probs))
-    return Tiles(system=str(doc.get("system", "")), groups=groups, foot=foot, grounds=grounds,
-                 tones=tones, radius=radius,
+    return Tiles(system=str(doc.get("system", "")), groups=groups, ground=ground, grounds=grounds,
+                 radius=radius,
                  strokes=GEO.Strokes(float(width), stroke["cap"], stroke["join"], tuple(sorted(by_size))),
                  notify_pad=pad, kotlin_package=package, raster=raster, font=font, sha256=sha256)
 
@@ -1161,7 +1154,9 @@ ID_RE = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 # 1.4.0 (D150): the starters' tile group. A product that keeps it builds and checks, with a warning: it picks its own
 # group before its first release (PRODUCT-CONTRACT section 2).
 PLACEHOLDER_TILE = "placeholder"
-DECLARATION_KEYS = {"$schema", "$comment", "schemaVersion", "id", "name", "shortName", "tile", "sign", "web", "outputs"}
+DECLARATION_KEYS = {"$schema", "$comment", "schemaVersion", "id", "name", "shortName", "tile", "sign", "web", "outputs",
+                    "profile"}
+PROFILE_KEYS = ("data", "permissions", "backup", "network")   # 1.6.0: all four required in a "profile"
 DECLARATION_REQUIRED = ("schemaVersion", "id", "name", "tile", "sign", "outputs")
 WEB_KEYS = {"name", "themeColor", "backgroundColor", "manifest", "headThemeColor"}
 
@@ -1227,6 +1222,8 @@ def declaration_problems(doc: Any) -> list[str]:
         if not isinstance(outs, list) or not outs or any(o not in OUTPUT_KINDS for o in outs) \
                 or len(set(map(str, outs))) != len(outs):
             probs.append(f"outputs must list one or more of {', '.join(OUTPUT_KINDS)}, each once, got {outs!r}")
+    if "profile" in doc:
+        probs += profile_problems(doc["profile"])
     if "web" in doc:
         web = doc["web"]
         if not isinstance(web, dict):
@@ -1248,6 +1245,28 @@ def declaration_problems(doc: Any) -> list[str]:
                     if own:
                         probs.append("web.manifest must not set " + ", ".join(own) + " (name and shortName, web.name, "
                                      "web.themeColor and web.backgroundColor say them; icons are written by the kit)")
+    return probs
+
+
+def profile_problems(profile: Any) -> list[str]:
+    """The structure of the optional "profile" (1.6.0): data in German and English, Android permission names, two
+    booleans. Nothing is drawn from it."""
+    if not isinstance(profile, dict):
+        return ["profile must be an object with data, permissions, backup and network"]
+    probs = [f"profile: unknown key {k!r}" for k in sorted(set(profile) - set(PROFILE_KEYS))]
+    probs += [f"profile.{k} is required" for k in PROFILE_KEYS if k not in profile]
+    data = profile.get("data", [])
+    if not isinstance(data, list) or any(
+            not isinstance(d, dict) or set(d) != {"de", "en"}
+            or any(not isinstance(v, str) or not v.strip() for v in d.values()) for d in data):
+        probs.append("profile.data must be a list of {\"de\": …, \"en\": …} with non-empty strings")
+    perms = profile.get("permissions", [])
+    if not isinstance(perms, list) or len(set(map(str, perms))) != len(perms) or any(
+            not isinstance(x, str) or not re.fullmatch(r"[A-Z][A-Z0-9_]*", x) for x in perms):
+        probs.append("profile.permissions must list Android permission names (POST_NOTIFICATIONS), each once")
+    for key in ("backup", "network"):
+        if key in profile and not isinstance(profile[key], bool):
+            probs.append(f"profile.{key} must be true or false")
     return probs
 
 
@@ -1302,13 +1321,13 @@ def read_declaration(path: pathlib.Path) -> tuple[Any, bytes]:
 # ============================================================================= a product's outputs
 
 def product_css(p: Product, tiles: Tiles, stamp: Stamp) -> str:
-    """sign/product.css: the product's own scope on the tile colours of its group (tokens.css has the groups)."""
-    var = tiles.groups[p.group]["css"]
-    return (f"/* {stamp.generated}. The tile colours of {p.id}: its group's custom properties of the copy's\n"
-            f"   tokens.css under the product's own id, for .sb-product-area, the start and an inlined tile. */\n"
+    """sign/product.css: the product's app colour for the Spur, the one place of the interface that carries it. A group
+    without an app colour leaves the Spur in the family's blue."""
+    g = tiles.groups[p.group]
+    colour = f"var({g['css']})" if g["accent"] else "var(--sb-color-accent)"
+    return (f"/* {stamp.generated} ({p.id}, group {p.group}) */\n"
             f'[data-sb-product="{p.id}"] {{\n'
-            f"  --sb-product-tile: var({var});\n"
-            f"  --sb-product-glyph: var({var}-glyph);\n"
+            f"  --sb-product-track: {colour};\n"
             "}\n")
 
 
@@ -1346,28 +1365,24 @@ def outputs(p: Product, tiles: Tiles, stamp: Stamp = Stamp()) -> dict[str, bytes
                                                               tool=stamp.tool)
         for folder, scheme in (("values", "light"), ("values-night", "dark")):
             files[f"{res}/{folder}/{SPLASH_XML}"] = splash_colours_xml(scheme, tiles.grounds[scheme].upper(), stamp)
-        group = tiles.groups[p.group]
-        for name, splash in zip(start_symbol_names(p.id), (False, True)):
-            files[f"{res}/drawable/{name}"] = start_symbol_xml(sign.glyph, group["glyph"], splash=splash, label=name,
-                                                               tool=stamp.tool)
-        files[f"{res}/values/{START_XML}"] = start_colour_xml(group["tile"])
+        name = splash_symbol_name(p.id)
+        files[f"{res}/drawable/{name}"] = splash_symbol_xml(sign, tile, label=name, tool=stamp.tool)
         files[f"{res}/values-v31/{START_XML}"] = start_theme_xml(p.id)
         files[f"{res}/values/{START_THEME_XML}"] = start_theme_xml()
         files["android/kotlin/SebaroProductInfo.kt"] = product_info_kt(p, tiles, stamp)
     if "web" in p.outputs:
-        colors = tiles.theme_colors()
         snippet = manifest_snippet(p.web_name, p.short_name, p.web.get("themeColor", tiles.grounds["light"]),
                                    p.web.get("backgroundColor", tiles.grounds["light"]))
         files["web/icon.svg"] = favicon_svg(sign, strokes, tile, 16, p.name)
         files["web/manifest.snippet.json"] = manifest_snippet_text(snippet)
         files["web/manifest.webmanifest"] = manifest_text(manifest_full(snippet, p.web.get("manifest") or {}))
-        files["web/head.snippet.html"] = head_snippet(stamp, theme_color_meta(colors) if p.head_theme_color else "")
-        files[f"web/{THEME_COLOR_JSON}"] = theme_color_json(colors, p.head_theme_color, stamp)
+        files["web/head.snippet.html"] = head_snippet(stamp, theme_color_meta(tiles.grounds) if p.head_theme_color else "")
+        files[f"web/{THEME_COLOR_JSON}"] = theme_color_json(tiles.grounds, p.head_theme_color, stamp)
     if "web" in p.outputs or "desktop" in p.outputs:
         files["sign/sign.svg"] = sign_svg(sign, strokes, p.name)
         files["sign/sign-small.svg"] = sign_svg(sign, strokes, p.name, small=True)
-        files["sign/tile.svg"] = tile_svg(sign, tile, p.name)
-        files["sign/tile-small.svg"] = tile_svg(sign, tile, p.name, small=True, strokes=strokes)
+        files["sign/tile.svg"] = tile_svg(sign, tile, p.id, p.name)
+        files["sign/tile-small.svg"] = tile_svg(sign, tile, p.id, p.name, small=True, strokes=strokes)
         files["sign/product.css"] = product_css(p, tiles, stamp)
     files.update(raster_sources(p, tiles))
     files[NOTICE_NAME] = notice_md(p, sorted(files), stamp)
@@ -1435,8 +1450,7 @@ def raster_sources(p: Product, tiles: Tiles) -> dict[str, str]:
     files: dict[str, str] = {}
     if "android" in p.outputs:
         files[f"{RENDER_DIR}/android/play-store-512.svg"] = icon_svg(sign, tile, PLAY_ICON_PX, views["play"])
-        files[f"{RENDER_DIR}/{PLAY_FEATURE[:-4]}.svg"] = play_feature_svg(p.name, sign.glyph, tile, tiles.font,
-                                                                           views["play"])
+        files[f"{RENDER_DIR}/{PLAY_FEATURE[:-4]}.svg"] = play_feature_svg(p.name, sign.glyph, tile, tiles.font)
     if "web" in p.outputs:
         for px in FAVICON_ICO_PX:
             files[f"{RENDER_DIR}/web/favicon-{px}.svg"] = favicon_svg(sign, tiles.strokes, tile, px, p.name)
@@ -1458,8 +1472,11 @@ def raster_source_paths(job: dict) -> list[str]:
 
 def declaration_meaning(raw: bytes) -> str:
     """The sha256 of what a declaration says (1.2.0): its JSON with the keys sorted and no white space. A formatter
-    that moves white space or reorders keys does not change it; any value does, a `$comment` too."""
+    that moves white space or reorders keys does not change it; any value does, a `$comment` too. The "profile"
+    (1.6.0) is left out: no output is drawn from it."""
     doc = json.loads(raw.decode("utf-8"))
+    if isinstance(doc, dict):
+        doc.pop("profile", None)
     return sha256_bytes(json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
 
 

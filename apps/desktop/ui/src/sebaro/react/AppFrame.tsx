@@ -11,7 +11,8 @@ type Props = {
   navLabel: string;
   /** the product's sign tile; it shows above the places where the navigation is the rail */
   tile: ReactNode;
-  /** the three to five top-level places: links with the class sb-bottom-nav__item, icon and word */
+  /** the key „Menü“ (sb-bottom-nav__item, opens a SideMenu) and the two or three top-level places: links with the class
+   *  sb-bottom-nav__item, icon and word */
   places: ReactNode;
   /** the panes: each one a view */
   children: ReactNode;

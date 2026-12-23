@@ -5,6 +5,873 @@ hand for someone who builds a product; the newest release stands first. Every pr
 release publishes it beside the copies, and `checks/update-copy.mjs` prints the sections between the release a copy
 had and the one it fetched. The headings are the release tags.
 
+## v5.0.0
+
+A major release. First step (2026-12-22): the parts no product used and the bridges for binaries compiled earlier are
+gone, on Android, in React and on the web. No product of the family needs a change of its code for this step; a copy
+that names a removed pack needs its packs named anew. Everything named below stays readable in the release v4.4.0.
+
+**First step, Android**
+
+- The packs `table`, `diff` and `place` are gone. A copy that holds one of them updates with
+  `node checks/update-copy.mjs --packs …` and the packs it still wants; without `--packs` the updater refuses.
+- A product with its own `SbMessages` table takes these words out of it: `chartLess`, `chartMore`, `ratingLabel`,
+  `ratingOf`, `ratingCount`, `diffAdded`, `diffRemoved`, `diffRegion`, `diffSum`, `placeOpenMap`, `tableSorted`,
+  `docChanged`.
+
+**Every Android app: removed parts, and what a product uses instead**
+
+- `SbAvatar`, `SbAvatars`, `SbPerson`: the name as words, in `SbListRow` or a `Text`.
+- `SbCategory`: the category's name as words, in the `meta` line of `SbListRow`.
+- `SbMark`: `SbStatus` for a state; a hit in a text as a span of the app in the title weight.
+- `SbRating`: the number in words („4,2 von 5“) in a `Text` or `SbStats`.
+- `SbSignedNumber`: the number with its sign („+3“, „−12 %“) in a `Text`.
+- `SbInputChips`: `SbListRow` per entry with the key that removes it, or `SbChips` for a choice.
+- `SbMessageOverList`: `SbCallout` as the first entry of the list.
+- `SbHistogram`, `SbDeviationChart`: `SbBarChart`, with the sign in the words of the value.
+- `SbSortableTable`: a list of `SbListRow` with the order as a choice (`SbSegmented`, a menu) above it.
+- `SbDiff`: `SbCodeBlock` with the signs + and − at the start of the lines.
+- `SbDocTabs`: `SbTabs`. The React part `DocTabs` and `sb-doc-tabs` of a desktop window stay.
+- `SbPlace`: the address in `SbListRow` with a link to the map.
+- 43 declarations with `DeprecationLevel.HIDDEN`: overloads that only served code compiled against an older copy. The
+  parts are compiled from source with the app, where such an overload is never chosen; the overload with every
+  parameter stays and takes the same calls. Compile the app once after the update; nothing else is needed.
+
+**First step, the web**
+
+- The packs `table`, `calendar`, `media`, `diff` and `form` are gone; a copy that holds one of them updates with
+  `--packs`. The pack `facts` holds only the rules of the data now (`facts/`: contract, schema, checker for the CI); it
+  needs no other pack.
+- A page that loads `sb-table.js`, `sb-chart.js`, `sb-calendar.js`, `sb-media.js`, `sb-form.js` or `sb-facts.js` takes
+  the line out.
+
+**React: removed files, and what a product uses instead**
+
+- `Range.tsx`: `Field.tsx` with a number or a select; `Chips.tsx`: `Segmented.tsx` or `Choice.tsx`, or the classes
+  `sb-chips` and `sb-chip`, which stay.
+- `CodeBlock.tsx`: the markup of `sb-code`, which stays, copied by `sb-controls.js`.
+- `Notes.tsx`: the markup of `sb-notes`, which stays, with `sb-notes.js`.
+- `SortTable.tsx` with `sort.ts`: a plain `sb-table` in the order the page gives it.
+- `Calendar.tsx` with `dates.ts`: `<input type="date">` in `Field.tsx`, or a list by day.
+- `Heatmap.tsx`: a bar chart (`sb-chart__bars`) or a plain `sb-table`.
+- `ClaimRow.tsx`: a `<details class="sb-details">` with the claim in its `<summary>`.
+
+**Every web product: removed classes, and what a product uses instead**
+
+- `sb-app-grid`, `sb-app-card`: `sb-app-list` with `sb-app-row`.
+- `sb-form-result` and `sb-form.js`: the server's result page (POST, 303, GET); `sb-form-grid` and
+  `sb-form-grid__message` stay.
+- `sb-range`: `<input type="number">` or a select in `sb-field`.
+- `sb-day-summary`: a paragraph with `sb-type-body-strong`.
+- `sb-signed`: the number with its sign as text.
+- `sb-heatmap`, `sb-scale-cell`, `sb-scale-legend`, `sb-chart__readout` and `sb-chart.js`: a bar chart or a table.
+- `sb-sparkline`: the number alone, or a small `sb-chart`; `sb-goal-ring`: `sb-progress-ring` or `sb-progress`.
+- `sb-table__sort`, the look of a sum row (`<tfoot>`) and `sb-table.js`: a plain `sb-table`; the sum as its last row.
+- `sb-calendar` and `sb-calendar.js`: `<input type="date">`, or a list with `sb-list-header` per day.
+- `sb-audio`, `sb-video` and `sb-media.js`: `<audio controls>` and `<video controls>` of the browser.
+- `sb-diff`: `sb-code` with the signs + and − at the start of the lines.
+- `sb-place`: the address as text with a link to the map.
+- `sb-code-inline`: `<code>`; `sb-kbd`: `<kbd>`. Both elements keep their look.
+- `sb-claims-block`, `sb-claim-rows`, `sb-claim-row`: `<details class="sb-details">`; `sb-claim-list`: a list in
+  `sb-prose`.
+- `sb-check-list`, `sb-check-list-block`, `sb-check-state`, `sb-check-summary`: `sb-list` with `sb-status`.
+- `sb-facts-line`, `sb-facts__device`, `sb-facts-closing`: a paragraph or `sb-meta-list`; `sb-stale-notice`:
+  `sb-callout`. The facts are rendered at build time; `sb-facts.js` is gone.
+- `checks/lint-web.sh` L2 and L4 no longer except `sb-diff__line` and `sb-range`, `lint-android.sh` A5 no longer
+  `SbDiff.kt`; `checks/sb-colour-count.js` counts their colours as colours without a role.
+
+**Second step: the new look.** One blue for the family instead of lime and cobalt, areas instead of lines, and a light
+behind the main action that says „it goes on here“. The rules are the Blueprint's (release 6). Colours, shapes and
+parts come with the copy; what a product changes in its own code:
+
+**What to do on Android**
+
+- **The bar** (`SbAppFrame`): two or three places and „Menü“. Pass `onMenu` and show `SbSideMenu` with what the bar does
+  not hold: further places, settings, about. `selectedIndex = -1` while such a place is open. Four places or one stop
+  the app with a message.
+- **The add action**: `SbPrimaryActionModel(add = true)` stands beside the bar as a symbol; in a wide window and at
+  large text it shows its words. An action that cannot run yet: `waiting = true`, with what is missing as its `text`
+  („Erst Betrag eingeben“). Its strength is `light`: `Calm` while nothing presses, `Ready` as the standard.
+- **After saving a new entry** go back where the person came from and give that place's add action
+  `SbActionState.Done` for `x.primaryActionDoneDwell` ms: the „+“ becomes a check in the strongest light. A toast names
+  what was saved. A form that starts with one value gives it the focus, and the field stands first.
+- **Deleting**: one entry goes at once, with a toast and „Rückgängig“ that brings back all of it, links and attachments
+  too. `SbConfirmDialog` stays for several entries, a full container, all data, an account and a restore that
+  overwrites. The toast stands 10 s, with TalkBack until it is closed.
+- **Lists**: rows that belong together stand in `SbGroup`, in a lazy list each with `Modifier.sbGroupRow(index, count)`.
+  Rows draw no lines. `SbListHeader` starts at 28 dp, over the words of the rows.
+- **`SbMetaList` and `SbStats`** stand on a tile of their own; inside a card or a sheet pass `tile = false`.
+- **`SbProductArea` → `SbSpur`**: the number, and under it a line only where the app says „x of y“ (`share`); without
+  `share` no line. It is the only place of the app colour in a view.
+- **`SbStart(ready, product) { … }`**: no colours and no symbol of its own any more.
+- **The tone is gone**: `SebaroTone`, `SbToneChoice`, the `tone` of the theme and `sebaroColors(tone, dark)`. Read a
+  stored tone no more; nothing else is needed.
+- **Settings gain two switches**: the light of the main action and the side for the left hand (`SbAppearance.light`,
+  `.leftHand`).
+- `sbCurrentEdge` and the 45° edge are gone: what is current is filled (`placeFill`, `onPlaceFill`). The same fill
+  says chosen and on: `SbIconToggle`, `SbSwitchRow`, `SbCheckRow`, the radio rows, `SbSlider`, `SbValueTile`,
+  `SbSideMenu`. An own icon or text colour inside such a part goes out. An own control takes its colours from
+  `SbControlColors`.
+- **`SbCallout`** stands on a tile of its own; inside a card, an `SbGroup` or a sheet pass `tile = false`.
+- **`SbTimelineEntry` and `SbTimeRow`** draw no line unless told (`hairline = false` is the standard now) and stand in
+  an `SbGroup`. `SbClaimRows` and `SbCheckList` bring their tile: take an own card around them out.
+- **A key beside the main action** (`secondaryAction` of `SbScreen`, „Abbrechen“ of a busy action) takes the action's
+  height and a lighter fill by itself: take an own colour or height out.
+- `SbTemplateHairline` of the sample templates is gone: an app that copied a template puts the rows in `SbGroup`.
+- **A list row keeps its chevron or ⋮ at the end** also where its value stands under its title. An app does nothing for it.
+- **A word with a hyphen** ("Akku-Optimierung") that is wider than its line breaks after the hyphen, no longer in the
+  middle of a word. An app that put a zero-width space there can remove it.
+- **The medium widget** has no lines between its rows any more.
+- **A title of several lines** in the top bar keeps 8 dp to the top and bottom.
+- **The recorder's delete key** says "Delete" without dots: it deletes at once, with "Undo".
+- **A secondary action that stands alone in a wide window** is as wide as its words, at most half the window.
+- **Small pictures keep their corners**: a page in the camera's strip and a narrow picture tile round at most a quarter
+  of their shorter side.
+- **A long question fades into its own card**, no longer into the page's ground.
+- **A menu has an edge** and the lighter ground of the bar, so it stands out over a tile. An app does nothing for it.
+- **The light on a phone** reaches about half as far and is weaker than in a wide window, and an `add` action beside the
+  bar stays calm until it is done. An app does nothing for it.
+
+**What to do on the web**
+
+- **The bar** of an app holds two or three places and „Menü“ (`AppFrame` with `onMenu`, `SideMenu.tsx`, `sb-side-menu`).
+  A website and a process keep their navigation on top; a process shows its phases there (`sb-steps`, a filled track).
+- **`sb-product-area` → `sb-spur`**, with the rule above.
+- **The footer** stays last. `sb-fit.js` keeps the light behind the action; the bottom block and what follows it are
+  children of the `sb-view`.
+- **The tone is gone**: `sb-tone.js`, `data-sb-tone` and its choice. Take the script and the attribute out.
+- `data-sb-light="off"` and `data-sb-hand="left"` on the root carry the two new choices.
+- **In a window under 600 px** the light reaches about half as far and is weaker, as on Android. A site does nothing for it.
+- A line between `sb-section`s, between the rows of `sb-list`, `sb-meta-list`, `sb-stats`, `sb-faq`, `sb-changelog`,
+  `sb-timeline` and `sb-app-list` is gone; each stands on a tile, in an app list every app on its own. In a card, a
+  dialog, a sheet, a menu or a pane of a window the last two have no tile of their own.
+- **Chosen, current and on are filled** in `place-fill`: rows of a tree, a window and a palette, tabs, the table of
+  contents, `sb-icon-button` with `aria-pressed="true"`, checkbox, radio and switch. An own colour of an icon, a
+  number or a mark inside them becomes `on-place-fill`. The open entry of a list beside its detail keeps the quiet
+  `control-fill`.
+- **`sb-table-wrap`, `sb-pager`, `sb-callout`** stand on a tile of their own: take an own card, frame or line around
+  them out.
+- **At large text on a phone** (a `sb-view--wide` below 19em) the action alone stays at the foot; its sentence and the Spur
+  run with the content. Own CSS that made the bottom block lower there goes out. A failure and a toast hold the block.
+- **A key beside `sb-primary-action`** gets the action's height and a lighter fill from the copy.
+- An action that waits: `data-sb-waiting`; calm light: `data-sb-light="calm"`; done: `data-sb-light="done"`.
+
+**Tokens**
+
+- New: `control-fill`, `place-fill`, `on-place-fill`, `track`, `outline-hidden`, the `light-*` colours, `--sb-ground-*`,
+  `--sb-product-track` and `--sb-tile-<group>-track`, `--sb-x-sebaro-{light,fade,number,shape,track,primary-action}-*`.
+- Gone: `layer-line`, `primary-action-outline`, `danger-bevel`, `--sb-product-tile`, `--sb-product-glyph`,
+  `--sb-tile-<group>` and `--sb-tile-<group>-glyph`, `--sb-tile-foot-*`, the group `system`.
+- `chart.bar-current` is `place-fill`. `hover-fill` and `pressed-fill` are bluer, so they show on a tile and on the
+  ground.
+
+**The app's icon and product files**
+
+- Every icon is blue with one part in the colour of its group. In `sebaro.product.json` that part of the glyph carries
+  `"part": "accent"`. Without it the kit draws an all white sign. Then run `product_kit.py build --render`; the store
+  pictures follow from it.
+- The ground in an inline tile has an id per product, `sb-ground-<product id>`: two products on one page no longer share
+  one. A page that renamed the id itself takes that out.
+- An app without its own icon ground falls back to the family's.
+
+**The words**
+
+- „Bleibt auf diesem Gerät“ leaves the views. It stands in „Über“ and in the data section of the settings. In a view
+  stands only where data goes when it leaves the device.
+
+## v4.5.0
+
+Never released on its own; it comes with v5.0.0.
+
+A minor release: gaps the fourth app round found in two Android parts. The camera's key „Optionen“ moves from the head
+into the finder's row and the options row no longer stands where anything scrolls with it (D178, addition of
+2026-12-21); a list row's value that wraps does so beside its keys, which stay at the row's end; and a list can decide
+once for all its rows where their end parts stand (new `SbListArrangement`). No renamed or removed token, string key or
+signature.
+
+Web: nothing changes. A web list is already one container (`sb-list`) whose rows all move their end parts under the
+text at the same width.
+
+**What to do on Android**
+
+- A camera screen that passes its own controls as `options` (a chip „Automatisch“, a countdown ring) and still has a
+  rule of its own that hides them in a low window drops that rule (D178). A test of your own that finds the key
+  „Optionen“ in the head, or expects the head's title in a second row beside it, turns: the key stands at the end of
+  the finder's row („Blatt erkannt“), and the head, the preview, „Fertig (n)“ and the capture action stand as without
+  options. Draw your camera pictures anew: in landscape at the usual font size a window lower than 360 dp shows the
+  key instead of the row.
+- A list whose app measured its rows itself to decide whether a value fits at the end (and put the value elsewhere,
+  in `meta` or `text`, in every row once one did not fit) drops that measuring: wrap the list (the Column or the
+  LazyColumn of its rows) in `SbListArrangement { … }` and pass the value as `value` in every row. Once one row needs
+  its end part under its title, all rows of the list put it there. In a LazyColumn the list decides from the rows it
+  has shown: it turns at most once, when such a row first scrolls into view; an app that knows the answer passes
+  `SbListArrangement(endBelow = true)`.
+- A row whose app kept a long word result out of `value` (in `text`), because the value wrapped over the whole width
+  and its trail button stood alone under it, passes it as `value` again: it now wraps beside the trail. Draw the
+  pictures of such rows anew.
+
+**Every Android app**
+
+- `SbCameraFrame(options = …)` (D178, addition): where the options row has no room, the key „Optionen“ (glyph
+  `settings`, 48 dp) stands at the end of the finder's row, no longer at the end of the head; the row keeps the
+  finder's height and the key's 48 dp reach into the gaps around it (never into „Fertig“). The head stays as without
+  options, so the flash keeps its word and the title its row as there. The finder's row stands whenever options can
+  (permission granted and the camera available), so the key always has its place; where the controls scroll even
+  without options (320 × 320 dp at 200 %), it scrolls with them. The options row stands only where nothing scrolls
+  with it, not even by a pixel (v4.4.0 let 4 dp pass). Unchanged: the form stays while the window keeps its size.
+- `SbListRow`: while the end part (status, value, trail, menu, chevron) fits in one line it draws as before. Where it
+  does not, the status and the value wrap in the width beside the trail, the menu and the chevron, which stay in one
+  line at the end, centred on the value (v4.4.0: the value wrapped over the whole width and the keys stood alone in a
+  line under it, at the start). Where the value would keep less than about six characters' width there, everything
+  wraps as before.
+- `SbListArrangement(endBelow: Boolean? = null, content)`, new: one arrangement for the rows of one list (the owner's
+  rule of 2026-11-01). Null decides from the rows, true or false sets it. It lays out nothing itself; rows outside it
+  decide alone, as before.
+
+## v4.4.0
+
+A minor release: gaps the third app round found in the Android and web parts. A colon is a sign a long token breaks
+after; the value at the end of a list row wraps instead of being cut; a top bar's title that fits keeps its full size;
+and the camera's options go behind a key „Optionen“ where their row has no room (D178). One new word with a default
+value (`SbMessages.cameraOptions`); no renamed or removed token, string key or signature.
+
+Web: `sb-fit.js` breaks a long token after „:“ as after - . _ / @ +, never between two digits. No renamed or removed
+token, class, attribute, message key or signature.
+
+**What to do on Android**
+
+- A camera screen with its own rule that hides its options row in a low window or in landscape at large text (one
+  that measures the window or the preview slot) drops that rule and always passes the row as `options`: the frame now
+  moves it behind the key „Optionen“ where it has no room (D178). A test of your own that expects the row there, or
+  the flash key with its word beside it, turns: the option is reached by „Optionen“ at the end of the head, then in
+  the sheet „Optionen“; the flash key may show only its glyph there.
+- A list row whose app moved a long value into `text`, or shortened it, because `value` did not wrap (a long word
+  result, a dice formula, an IBAN) may pass it as `value` again. Draw the pictures of such rows anew.
+- Draw your screenshots anew where a list row, a callout or another wrapping text holds a token with a colon that is
+  wider than its line (a Maven coordinate „androidx.customview:poolingcontainer“ in the licenses), and where a top
+  bar's title at large text was drawn a step smaller though it fit („Gesundheitshinweis“ at 200 % in 360 dp is back at
+  its full size). A test that expects the smaller size or the old line ends turns.
+- A product with its own `SbMessages` table (a third language) may set `cameraOptions`; without it the word is the
+  German „Optionen“.
+
+**Every Android app**
+
+- `SbWrapText`, `SbListRow`, `sbWidestPiece`, `sbFileName`: „:“ is a sign a token breaks after, with the rules of the
+  others (not after its last character, not inside a run of signs, not after those a token begins with) and never
+  between two digits, so „07:30“ and „16:9“ stay whole. A run with a colon between two characters that are not both
+  digits is a token („androidx.customview:poolingcontainer“, „Ende:17“); a token that fits its line stays whole, as
+  before. At 200 % in 360 dp the coordinate breaks after „customview:“ (was inside „customview:poolingcontainer“).
+  „https://“ breaks as before, after the two slashes.
+- `SbListRow(value = …)`: a value wider than the row wraps at its spaces and after - . _ / @ + :, a word alone wider
+  than the line is hyphenated as in every `SbWrapText` (D99 (1)); it is never cut (was one line, cut at the row's
+  end). A value that fits draws in one line as before.
+- `SbTopBar`: a title word that the line breaker lays out whole in the bar's line keeps its full size, also when its
+  width rounded up is a pixel over the line (v4.3.0 drew it a step, 0.5 dp, smaller: „Gesundheitshinweis“ at 200 % in
+  360 dp). A word that does not fit is drawn smaller as in v4.3.0.
+- `SbCameraFrame(options = …)` (D178): the row stands under the preview only while the controls with it fit above a
+  preview of 96 dp without scrolling (upright) or the side bar does not scroll (landscape); over by up to 4 dp does
+  not count. Else the frame shows the key „Optionen“ / „Options“ (glyph `settings`, 48 dp) at the end of the head,
+  after the app's actions and the flash, and the key opens the same row in a bottom sheet titled „Optionen“; the
+  capture action and „Fertig (n)“ stand as without options. The form stays while the window keeps its size; a window
+  of another size tries the row again. In the head the flash gives up its word first (D141). In landscape at 200 %
+  in a low window „Fertig“ is still only as far in view as without options (unchanged, D176 (2)).
+- `SbMessages.cameraOptions`: „Optionen“ / „Options“, new with a default value.
+
+**What to do on the web**
+
+- Draw pictures anew where a long token with a colon breaks at large text or in a narrow column (a Maven coordinate,
+  „Ende:17“): it now gets a `<wbr data-sb-fit-wbr>` after the colon („androidx.“ / „customview:“ / …). A test that
+  expects the old lines turns.
+
+**Every web product**
+
+- `sb-fit.js`, tokens: „:“ between two characters that are not both digits makes a run a token, and a token the
+  browser had to break gets a `<wbr data-sb-fit-wbr>` after each - . _ / @ + : where a file name may break, never at a
+  colon between two digits („07:30“ in „2026-12-21T07:30:15+01:00“ stays whole).
+
+## v4.3.0
+
+A minor release: gaps the second app round found in the Android and web parts (owner's decision D177 (3)). Whole words in
+the app frame's rail and in the top bar's title, as `SbNavigationBar` since v4.1.0; long tokens (web address, path,
+mail address, file name, dice formula, IBAN) are measured and broken at their signs; the end part of a list row may
+wrap; US English in `SbMessages.En` and in the English start resources; and `SbCameraFrame` gets an `options` place in
+the light bar. One new parameter with a default value; no renamed or removed token, string key or signature.
+
+Web: the web app starter loads `sb-fit.js`, and `sb-fit.js` measures what a script or a framework adds or changes
+after the load; a long web address, mail address, file name or dice formula breaks only after - . _ / @ +, without a
+hyphen, as `SbListRow` and `sbFileName` do on Android; a dialog's failure reads „Fehler:“ / „Error:“ with the filled
+glyph, as the failure line since v4.2.0. One new attribute (`data-sb-fit-framework`) and one new CSS rule; no renamed
+or removed token, class, attribute, message key or signature.
+
+**What to do on Android**
+
+- Draw your screenshots anew where a screen has the app frame (from 840 dp) with a long rail word, a top bar with a
+  long title at large text, a list row whose title holds a long token, or an English „Licences“, „Greyscale“ or
+  „Cancelling …“. A test of your own that expects the old forms turns with them:
+  - a hyphenated rail word („Rücksendun-gen“, „Einstel-lungen“) or top bar title („Wiederherstel-lung“);
+  - a fixed rail width of 96 dp (it is now 96 dp or more, see below);
+  - „Greyscale“ (now „Grayscale“), „Cancelling …“ (now „Canceling …“), „Licences“ (now „Licenses“).
+- A camera screen that puts an own control for taking pictures (a chip „Automatisch“, a countdown) into the `preview`
+  slot moves it to the new `options` place: `SbCameraFrame(…, options = { SbChips(…) }, preview = …)`. It stands under
+  the picture in the light bar, above the finder state, and follows the app's mode (D176 (1): only the preview is
+  dark). The preview slot keeps only the picture and what draws on it (the found sheet's edges).
+- A product that wrote its own English start words from the starter (`about_licenses`, `licenses_title`,
+  `licenses_text`, `licenses_unknown`, `licenses_own`) takes the US forms „Licenses“, „License text“, „License not
+  stated“, „Own license“.
+
+**Every Android app**
+
+- `SbAppFrame`, rail (from 840 dp): the rule of the bottom bar (D175 (1)). The rail is 96 dp while every word fits
+  whole; else it takes the width of its widest word at its size at font scale 1.0 plus 4 dp at each side, up to
+  128 dp („Rücksendungen“ takes about 101 dp). At a larger font scale all words of the rail are drawn a step
+  (0.5 dp) smaller until they fit, never below their size at font scale 1.0, and there the room at each side may drop
+  to 2 dp. Only a word that does not fit then either is still hyphenated (D99 (1)). Words are measured at the current
+  item's weight, so the rail does not change when another item is chosen. The panes beside it are as much narrower.
+- `SbTopBar`: a title word that does not fit the bar's width is first given its own line, then drawn a step (0.5 dp)
+  smaller, down to its size at font scale 1.0; only then is it hyphenated. „Wiederherstellung“ at 200 % text in
+  320 dp now stands whole (was „Wiederherstel-lung“). A title that fits keeps its size.
+- `SbListRow`, `SbWrapText`, `sbWidestWord`: a token of signs (a word with `/`, `@`, `+` or `_`, a `.` inside or a `-`
+  beside a digit) that is wider than its line may break after `/ . - _ @ +`, and an IBAN after every group of four.
+  A row measures such a title by its pieces, so at 100 % text the menu or the state stays beside a web address, a
+  path, a mail address, a file name or a dice formula („1W20+2W6+1W4+3“) instead of moving under it; at 200 % the
+  token breaks after its signs, not inside a piece. A token that fits its line stays whole, so identifiers („DAT-02“,
+  „1.4.0“) never break (D80). TalkBack still reads the title as one text.
+- `SbListRow`, end part: when the end part (state, value, chevron) moves under the text, it now wraps as well, so at
+  200 % text „Mögliche Dublette −890,00 € >“ is no longer cut at the right edge.
+- `sbFileName`: a marked file name now also breaks after „@“ and „+“ (D101 (6)); never before them, so „+49“ stays
+  whole.
+- `SbMessages.En` in US English: `filterGrayscale` „Grayscale“ (was „Greyscale“), `cancelling` „Canceling …“ (was
+  „Cancelling …“). The English start resources (`sb_tpl_about_rows`) say „Licenses“, the Android starter's settings
+  module „Licenses“, „License text“, „License not stated“, „Own license“.
+- `SbCameraFrame`: new parameter `options: (@Composable RowScope.() -> Unit)? = null`, before `preview`. It is drawn
+  only while the camera is allowed, in a row under the picture above the finder state (portrait) or in the side bar
+  (landscape). The older overloads stay and pass no options.
+
+**What to do on the web**
+
+- A web app from the starter `webapp-vite` (a React app): take the three lines of the starter into the product.
+  `index.html`: `data-sb-fit-framework` on `<body>` and, after `sb-feedback.js`,
+  `<script src="/sebaro/js/sb-fit.js" vite-ignore></script>`; `vite.config.ts`: the line
+  `"sebaro/js/sb-fit.js": "src/sebaro/js/sb-fit.js"` in `SERVED`. Then draw your screenshots at large text anew: the
+  bottom navigation keeps whole words („Einstellungen“ beside „Heute“, drawn smaller, as in every other product since
+  v4.2.0), steps take their short form, a segmented control at 200 % shows its select, and a word wider than its line
+  alone is hyphenated. A test of your own that expects the old forms turns with them (a hyphenated „Einstel-lungen“, a
+  radio of a segmented control clicked at 200 % text: choose in the select there).
+- Any other page that loads `sb-fit.js` and whose markup a framework renders and keeps (React, also the desktop
+  window and the browser extension, should they load it): put `data-sb-fit-framework` on the element the framework
+  renders into, or on `<body>`. Without it `sb-fit.js` may split or move a text node the framework holds, and the
+  framework later writes beside it (a word twice) or fails to remove it (an error). A static page (Astro, the demo
+  pages) needs nothing.
+- A script of your own that replaced parts or words and called `sbFit.refresh()` may keep the call; it is no longer
+  needed.
+- Draw pictures anew where a long web address, mail address, file name or formula breaks at large text or in a narrow
+  column (a list row's title, a paragraph): it now breaks after „.“, „_“, „@“, „+“, „/“ or „-“ and never carries a
+  hyphen („vorname.“ / „nachname@“ / „beispiel-“ / „verein.de“; was „vorname.nach-“ / „name@beispiel-“), and the dot
+  of a short extension stays with it („Dezember.pdf“). A test that expects the old lines turns.
+- A dialog without a field whose failure your product writes into `.sb-dialog__message`: the filled glyph
+  `error--filled-16` (was `error--16`), then one `<span>` with `<strong>Fehler:</strong>` / `<strong>Error:</strong>`
+  and the reason, as in the action zone: `<svg class="sb-icon sb-icon--16" aria-hidden="true" focusable="false"><use
+  href="#error--filled-16"/></svg><span><strong>Fehler:</strong> Export hat nicht geklappt. …</span>`, its „Details“
+  after the span as before. The stylesheet draws the word in the body-strong weight. A test that reads the sentence by
+  exact text matches a part or the new whole. The React `Dialog` writes no failure; nothing changes there.
+
+**Every web product**
+
+- `sb-fit.js` (D177 (3)): besides a change of size, the theme, the tone, the fonts and `sbFit.refresh()`, it now
+  answers a change of the page (MutationObserver on the body: added or removed nodes and changed text). A part that
+  comes in later (a view a framework renders after a change of route) is measured and watched for its size once it is
+  there, a part whose words change (another language) is measured again, and the words of the changed element get
+  the hyphen rule (D101 (9)). What the script changes itself is not counted, so it never measures in a loop. Before,
+  a part added after the load kept its wide form until the window's size or the theme changed.
+- `sb-fit.js`, inside `[data-sb-fit-framework]`: a text node is split or wrapped only where it is the only child of
+  its element and that element is no flex or grid box (React then sets the element's whole text and never meets the
+  pieces); a word in mixed content or straight in a flex box there („<b>Achtung</b>
+  Donaudampfschifffahrtsgesellschaft“, a button's own text beside its glyph) is not hyphenated and breaks without a
+  hyphen, and no node of the framework is moved or taken away. Put a word that should take a hyphen into an element
+  of its own (`<span>{word}</span>`). On every page: when another hand writes into a text node the script had split,
+  or takes it away, the pieces the script had split off go with it, so no word stands twice. Outside the mark
+  nothing else changes.
+- `sb-fit.js`, tokens: a run without a space that holds „.“, „_“, „@“ or „+“ between two characters (a web address,
+  a mail address, a file name, a path with a dot, „1W20+2W6“) and that the browser had to break gets a
+  `<wbr data-sb-fit-wbr>` after each - . _ / @ + where a file name may break (not after its last character, not inside
+  a run of them, not after those it begins with, not after the dot of an extension of one to four letters or digits)
+  and never a hyphen span; only a piece wider than its line alone breaks inside, without a hyphen. A word without
+  these characters (an IBAN written without spaces, „kompakt/komfortabel“) is handled as before. `.sb-file-name`,
+  `code` and the other names of D101 (6) stay untouched, as before. On the web a list row's end part already stood
+  beside a long title (the row's container query does not measure words), so only the breaks change.
+- `.sb-dialog__message`: `strong` in it takes the body-strong weight (S13, as `.sb-primary-action-bar__message`); the
+  components page shows the failure with the filled glyph and „Fehler:“.
+- Starter `webapp-vite`: loads `sb-fit.js` (`index.html`, `vite.config.ts`) with `data-sb-fit-framework` on the body.
+  At 390 px and 100 %, at 1440 px and at 1440 px with 200 % its screens are the same with and without the script
+  (all 41 pictures of `tests/screens.spec.ts` byte-equal); at 360 px and 200 % the bar reads „Übersicht · Einträge · Einstellungen“ whole
+  (was „Einstel-lungen“ on two lines). Its new test `tests/fit.spec.ts` holds both: the bar that comes with a change of
+  route and of language, and a hyphenated heading that React rewrites.
+- Starters `webapp-vite`, `browser-extension` and `desktop-tauri`: US English in their English word files:
+  „Licenses“, „All license texts as a text file“, „Licenses of the software it contains“, „License“, „License texts“
+  (were „Licences“, „licence“). A product from a starter changes the same words in its `en.json` (the keys stay); a
+  test that reads „Licences“ turns. The sample facts `shared/facts/studio.json` call their check „Licenses“.
+
+## v4.2.0
+
+A minor release: the web parts say what the Android parts say since v4.1.0 (owner's decision of 2026-12-20, D176
+(3)). Whole words instead of a hyphen in the bottom navigation and the steps; the check summary of `sb-facts.js`
+counts checks; „Fehler:“ before the reason of a failed action in `sb-form.js`, `sb-controls.js` and `sb-feedback.js`;
+English times in 24 h; and a detail's secondary action alone stands at the start of a wide app frame's zone, as
+`SbScreen` does. New attribute values, custom properties and message keys; no renamed or removed token, class,
+attribute or signature. Web only: the Android parts are unchanged.
+
+**What to do**
+
+- Draw your screenshots anew where a page has `.sb-bottom-nav` with a long word (four or five destinations, a narrow
+  window, large text), `.sb-progress__steps` with a long or two-line step word, a failed form or action, or a check
+  summary. A test of your own that expects the old forms turns with them:
+  - a hyphenated „Einstel-lungen“ (a `span.sb-hyphenate` in a navigation word), or a step word with a hyphen;
+  - „4 bestanden“, „1 offen“ (now „4 Prüfungen bestanden“, „1 Prüfung offen“ / „4 checks passed“, „1 check open“);
+  - a failure sentence by exact text: `p.sb-form-grid__message`, `.sb-primary-action-bar__message` and
+    `.sb-feedback__message` now read „Fehler: <reason>“ / „Error: <reason>“; match a part or the whole new text;
+  - an English time of sending („Oct 24, 2026, 3:07 PM“ is now „Oct 24, 2026, 15:07“).
+- An own message table for a further language (`window.sbMessages`, D87) gives the new keys their words, else they
+  are German: `"sb-facts"` `checkCountOne` and `checkCountMany` („{n} Prüfung {state}“, „{n} Prüfungen {state}“),
+  `"sb-form"`, `"sb-controls"` and `"sb-feedback"` `error` („Fehler“; the script adds the colon).
+- A failure line your product writes itself (as the desktop starter's `ActionZone.tsx` does) gets the same form: the
+  filled glyph `error--filled-16`, then one `<span>` with `<strong>Fehler:</strong>` and the reason. The starter shows
+  it (`zone.error` in its word files). A reason of your own that already starts with „Fehler:“ loses that word in the
+  three scripts, so it is not said twice.
+- `.sb-bottom-nav` now changes its form from its width, as `.sb-progress__steps` already did: while a word does not fit
+  an equal share, sb-fit.js sets `data-sb-fit="words"`, the bar is a flex row and each item carries
+  `--sb-nav-need`. Do not style the bar's `display` or the items' `flex` yourself; a script of your own that replaces
+  the items calls `sbFit.refresh()`.
+- A web app or desktop window with a detail whose zone holds only a secondary action: from 840 px of the frame the key
+  now stands at the start of the zone, no longer at its end. Look at your wide pictures; a test that expects it at the
+  end turns around. With a state sentence beside it nothing changes.
+
+**Every web product**
+
+- Bottom navigation (with `sb-fit.js`, as `SbNavigationBar`): while every word fits whole into an equal share of the
+  bar, nothing changes. Else each item gets the room of its widest word, 4 px at each side and at least the 48 px
+  target, and the rest of the width is shared equally: „Einstellungen“ beside „Heute“ stays whole. When even that does
+  not hold the words (large text), all words of the bar are drawn a step smaller, never below their size at 100 %
+  text (12 px), and there the room at each side may drop to 2 px. Only a word that does not fit then either is still
+  hyphenated (D99 (1)). The words are measured at the current item's weight, so the bar does not change when another
+  item is chosen. At 360 px and 200 % text the four words of a bar now stand whole on one line each, at 18.5 px (were
+  24 px, „Einstel-lungen“ on two lines). The rail of an app frame (from 840 px) is unchanged. Without the script the
+  items share the width equally as before.
+- Steps (with `sb-fit.js`, as `SbSteps`, two to four steps): a done step's check is counted as the step draws it,
+  beside the word on one line or on a line of its own above it, and a word must fit its column whole. A step word that
+  would take a hyphen, or a third line with its check, now moves the steps to the form of D101 (2): every bar and check
+  stays and only the current step's word stands under the bars. Four steps with „Erinnerung“ and three steps with
+  „Gewohnheit“ at 130 % text in 360 px take that form now (they were hyphenated).
+- `sb-facts.js`, check summary (`data-sb-render="check-summary"`): „4 Prüfungen bestanden“, „1 Prüfung offen“ /
+  „4 checks passed“, „1 check open“ (was „4 bestanden“).
+- `sb-form.js`, `sb-controls.js` (`[data-sb-demo-progress]`) and `sb-feedback.js`: the sentence of a failure is glyph
+  plus word (Blueprint checklist S13), as `SbPrimaryActionBar`: the filled error glyph (was the outline one), then one
+  span with „Fehler:“ / „Error:“ in the body-strong weight before the reason, so a screen reader reads both in one go
+  („Fehler: Senden hat nicht geklappt. …“).
+- `sb-form.js`, `[data-sb-echo-time]`: the time is 24 h in every language (`hourCycle: "h23"`); English dates stay US
+  English, month before day („Oct 24, 2026, 15:07“). `sb-calendar.js` and the React `Calendar` write no time and
+  already write US English dates for „en“; nothing changes there.
+- App frame (`.sb-app-frame`, from 840 px): a secondary action alone in a pane's zone (no primary action, no state
+  sentence, no failure) stands at the start of the zone (checklist S08, as `SbScreen` since v4.1.0); beside a sentence
+  the sentence keeps the start and the key the end, as before.
+- Starter `desktop-tauri`: the failure line of its action zone reads „Fehler: <reason>“ with the filled glyph.
+
+## v4.1.0
+
+A minor release: the parts that gave the same finding in several apps of the v4 round are fixed once, in the part
+(owner's decision of 2026-12-19, D175 (1)). Whole words in the bottom navigation, the steps and a list row; a notice
+for an empty widget and a unit that stays beside its number; „Fehler:“ before the reason of a failed action; the check
+summary counts checks; US English dates; only the camera's picture is dark, its permission stands at the start; a
+secondary action alone stands at the start when wide. New functions, a new layout and a new `SbMessages` field with a
+default; no renamed or removed token, class or signature. Android only: the web parts are unchanged.
+
+**What to do**
+
+- Draw your render and store pictures anew where a screen has `SbNavigationBar` with a long word (four or five
+  destinations, or any bar at large text), `SbSteps` with a long or two-line step word, or `SbListRow` with a status,
+  value, trail, menu or chevron beside a long name. A test of your own that expects the old forms (a hyphenated
+  „Einstel-lungen“, a word under each step, the status beside the name) turns with it.
+- `SbNavigationBar` now chooses its form from its width (a `BoxWithConstraints`), as `SbSteps` already did: it can no
+  longer stand in a parent that asks for intrinsic sizes (`Modifier.width(IntrinsicSize.Min)` and the like). No part
+  of sebaro does that; an app of its own that does gets an exception at the first layout.
+- Widget: a small or medium widget whose thing is gone or not chosen yet („Gelöscht“, „Noch leer“) builds its views
+  with the new `sbWidgetSmallNotice(context, word, sentence, description, onPress, options)` or
+  `sbWidgetMediumNotice(context, title, word, sentence, description, onPress, options)` instead of `sbWidgetSmall` with
+  an empty number and the word as its unit. Keep the word short (one or two words) and the sentence a short
+  instruction („Termin wählen“ / „Pick an event“); the long form goes into `description`. Draw the notice in your
+  widget test at font scale 1.3 and in the smallest 2 × 1 cell (110 × 40 dp).
+- Look at your widget pictures with a long number and a unit (a balance, a duration „7 h 30“ „min“): the unit now
+  stays and the number shrinks beside it. Draw them anew.
+- Look at the pictures of each failed primary action: its sentence starts with „Fehler:“ / „Error:“ beside the filled
+  error glyph and may take one more line at large text. A test of your own that looks for the sentence with exact text
+  (`hasText(reason)` without `substring = true`) finds „Fehler: <reason>“ now; match a part or the whole new text.
+- A sentence of your own that already starts with „Fehler: …“ in `SbActionState.Failed(reason, …)` drops that word.
+- English: dates of the English table are US English now. A test or a stored expectation of your own with
+  „21 November 2026“, „21 Oct“ or „24 Oct 2026“ turns to „November 21, 2026“, „Oct 21“, „Oct 24, 2026“. Your own
+  English date strings follow the same order (month before day; 24 h times stay).
+- An own `SbMessages` table for a further language gives `checkCount` its words (the default is German).
+- A camera app (`SbCameraFrame`): the frame now draws only its preview dark. Draw your camera's render and store
+  pictures anew in the light mode: top bar, flash, finder's state, the pages taken, the action and the question
+  „Scan sichern?“ are light there now.
+- A camera screen of your own (a magnifier, a code reader without `SbCameraFrame`): do not put the whole screen into
+  `SbDarkArea` any more. Wrap only the live preview and a still picture taken from it, on the dark ground
+  (`SbDarkArea { Box(Modifier.fillMaxSize().background(SebaroTheme.colors.bg)) { … } }`); an error or hint in the
+  picture's place („Kamera nicht verfügbar“, the permission) and the bars around it follow the app's mode. A test of
+  your own that expects the camera dark in the light mode turns around. The full-screen page view (`SbPageView` on
+  its own screen) stays in `SbDarkArea` as before.
+- A screen with `SbScreen(secondaryAction = …)` and no `primaryAction`: from 640 dp of width the key now stands at
+  the start of the bottom block, no longer at its end. Look at your wide and landscape pictures; a test that expects
+  it at the end turns around. With `statusText` beside it nothing changes.
+
+**Every Android app**
+
+- `SbNavigationBar`: while every word fits whole into an equal share of the width, nothing changes. Else each item
+  gets the room of its widest word, 4 dp at each side and at least the 48 dp target, and the rest of the width is
+  shared equally: „Einstellungen“ beside „Heute“ stays whole with five items at font scale 1.0. When even that does
+  not hold the words (a large font scale), all words of the bar are drawn a step smaller, never below their size at
+  font scale 1.0 (12 dp), and there the room at each side may drop to 2 dp. Only a word that does not fit then either
+  is still hyphenated (D99 (1)). The words are measured at the current item's weight, so the bar does not change
+  when another item is chosen. TalkBack reads every word as before.
+- `SbSteps` (two to four steps): a done step's check is counted as the segment draws it, beside the word or on a line
+  of its own above it, and a word must fit its column whole. A step word that would take a hyphen („Willkom-men“),
+  or a third line with its check, now moves the steps to the form of D101 (2): every bar and check stays and only the
+  current step's word stands under the bars, start-aligned. Four steps with „Erinnerung“ at font scale 1.3 and three
+  steps with „Gewohnheit“ at 1.3 take that form now.
+- `SbListRow`: the end part (a status, a value, a trail, the menu or the chevron) goes under the name as soon as the
+  widest word of the title, meta or text no longer fits beside it, not only when fewer than about six characters are
+  left: „Familienordner“ with „Missing“ at font scale 2.0 no longer breaks into „Familienordne“ / „r“.
+- `SbPrimaryActionBar`, and with it `SbScreen(primaryAction)`: the sentence of a failure is glyph plus word (Blueprint
+  checklist S13): the filled error glyph (was the outline one) and „Fehler:“ / „Error:“ in the strong weight before the
+  reason, one text for TalkBack („Fehler: Der QR-Code ließ sich nicht sichern. …“), as a callout of one sentence. The
+  word is `SbMessages.calloutError`.
+- `SbClaimRows`: the check summary counts checks, not claims: „4 Prüfungen bestanden“, „1 Prüfung offen“ / „4 checks
+  passed“, „1 check open“ (was „4 bestanden“ under ten claims). New word `SbMessages.checkCount(count, formatted,
+  state)`, with a default, so an own table built with the constructor still compiles.
+- `SbMessages.En` writes US English dates, month before day, in every form: `shortDate` „Sep 28“ (was „28 Sep“),
+  `dayDate` „Wednesday, Oct 21“ (was „Wednesday, 21 Oct“), `dayDateWithYear` „Saturday, November 21, 2026“ (was
+  „Saturday, 21 November 2026“), with it `weekFrom` „from Sep 28“; month and day stay joined by U+00A0. `sbPlainDate`
+  for every language but German: „Oct 24, 2026“ (was „24 Oct 2026“), plain spaces, so a document's default title or a
+  file name made from it reads the new way from the update on; names made before stay as they are. German and the
+  24 h `timeOfDay` stay.
+- Pack `widget`: new layout `res/layout/sb_widget_notice.xml` and the functions `sbWidgetSmallNotice` and
+  `sbWidgetMediumNotice` (each with `widthDp`/`heightDp` and with the launcher's `options`). The word stands flush with
+  the sentence (the old unit stood 4 dp in), and the sentence stays also above 100 % font size and wraps. What gives
+  way in a cell too small, in this order: the text scale back towards 100 % as far as the sentence needs it, then the
+  word (at 130 % in the medium 250 × 110 dp cell; the description still names it), then the end of the sentence
+  („…“). The fit measures both texts in sebaro Sans and in the system's font, the wider one counts.
+- `sbWidgetSmall`, `sbWidgetMedium`: a number too wide with its unit shrinks beside the unit, down to the unit's size,
+  before the unit goes. „7 h 30“ keeps its „min“ in a phone's 2 × 1 cell, „−860,47“ its „€“ in 130 dp. Only when the
+  number at the unit's size still leaves no room the unit goes and the number alone shrinks to 14 dp, as before.
+  Above 100 % the small widget still drops its sentence and the medium one its list (D106 (10)).
+- `SbCameraFrame`: only the preview (with the found page's outline) lies in `SbDarkArea`, on the dark mode's ground;
+  everything else follows the app's mode, also „Kamera nicht verfügbar“ with its hint, details and action (checklist
+  S07). In the dark mode nothing changes.
+- `SbCameraFrame`, permission not asked or denied: the sentence and „Aus Galerie importieren“ stand at the start
+  and the top of the preview's place, 16 dp in, the sentence start-aligned; they were centred both ways (checklist
+  S08). The primary action is unchanged.
+- `SbScreen` with a secondary action and no primary action: from 640 dp the key (232 dp wide) stands at the start
+  of the bottom block; with a `statusText` the sentence keeps the start and the key the end, as before (checklist
+  S08). Below 640 dp nothing changes.
+- Pack `templates`: the English samples write US dates („Saturday, October 10“, „October 24“, „Since March 3, 2026“,
+  „Oct 20, 2026“ in the about head).
+- Starter `android-compose`: its recipe `CAMERA.md` says „Dark only for the picture“ instead of „Always dark“, and
+  `WIDGET.md` names the notice.
+
+**Every web product**
+
+- Nothing changes. The web parts keep their forms: `sb-bottom-nav__label` and the web steps still hyphenate an
+  overlong word (D101 (9)), the check summary of `sb-facts.js` still reads „4 bestanden“, the failure sentence of
+  `sb-form.js` has no status word, and English times still follow `Intl` for „en“ (12 h).
+
+## v4.0.0
+
+A major release: the primary action is the last of its group, and a retry names its thing (owner's decision of
+2026-12-19, D173, Blueprint checklist S01; the web parts follow in the same release by the owner's decision of the
+same day). One Compose signature changes: an Android app that relies on the old retry word no longer compiles until it
+names its own. The web scripts have no retry word of their own any more: a page names it, else the console says so.
+
+**What to do**
+
+- Every `SbActionState.Failed(…)` passes `retryLabel`, verb plus thing, in German and English from your strings:
+  `SbActionState.Failed(reason, retryLabel = sbStringResource(R.string.backup_retry))` with „Sicherung noch mal
+  versuchen“ / „Try the backup again“. `Failed(reason)`, `Failed(reason, details = …)` and `retryLabel = null` no
+  longer compile; there is no default any more.
+- Replace every read of `sbMessages().retry` (`SbMessages.retry`) with your own word with its thing: the property is
+  deprecated with level ERROR. An own table built with the `SbMessages(…)` constructor or `copy(…)` keeps passing
+  `retry = …`; nothing reads it.
+- Look at each screen with `secondaryAction` (`SbScreen`, `SbPrimaryActionBar`) and each busy action with an
+  `SbCancelAction`: the secondary action and „Abbrechen“ now stand over the primary action. Draw their render and
+  store pictures anew. A test of your own that expects them under the action (bounds, Tab order, TalkBack order) turns
+  around.
+- A retry label with its thing is longer: look at your large-font pictures, at 1.3 it may take two lines.
+- Web: every form with `data-sb-result` (`sb-form.js`) carries `data-sb-retry` on its submit button, verb plus thing
+  in the page's language: `<button class="sb-primary-action" type="submit" data-sb-retry="Nachricht noch mal
+  senden">`. Without it `sb-form.js` writes a console.error when it starts and on a failure, and the button keeps its
+  own label. A key `retry` in `window.sbMessages["sb-form"]` or `["sb-controls"]` is no longer read: move the words
+  to `data-sb-retry`.
+- Web: a retry of your own (an error view, a callout, a dialog) names its thing too: „Seite noch mal laden“ / „Load
+  the page again“ instead of „Noch mal versuchen“ / „Try again“. Your own tests that look for „Noch mal versuchen“
+  turn with it.
+- The update stops at this major release until you run `node sebaro/checks/update-copy.mjs --release v4.0.0`.
+
+**Every Android app**
+
+- `SbPrimaryActionBar`, and with it `SbScreen(primaryAction, secondaryAction)`: the secondary action, or a busy
+  action's way to cancel in its place, stands 8 dp over the primary action, which is the last of its group for the
+  eye, the Tab key and TalkBack. After a failure the order is: secondary action, the reason with „Details“, the action,
+  its hint. In a window too low for all of it a failure opens at its sentence and a resting bar at its action; what
+  stands over the action lies above and is reached by scrolling, Tab or TalkBack. A busy bar too low for its way to
+  cancel and its action keeps „Abbrechen“ whole and cuts the action at its end.
+- `SbActionState.Failed.retryLabel` is a `String` without a default; the action reads it. A binary compiled against
+  an older copy that passes null fails with a message instead of showing a word without its thing.
+- `SbFeedback`: the retry after a failed send reads „Rückmeldung noch mal senden“ / „Send feedback again“
+  (`SbFeedbackWords.retry`).
+- Pack `templates`: the sample of the error state reads „Gewohnheiten noch mal laden“ / „Load habits again“
+  (`sb_tpl_state_error_action`); a screen copied from it names its own thing.
+- Starter `android-compose`: the backup's action reads „Daten jetzt sichern“ / „Back up data now“ (was „Jetzt
+  sichern“ / „Back up now“), the restore's „Sicherung wiederherstellen“ / „Restore backup“ (was „Wiederherstellen“ /
+  „Restore“); the retry after a failed write reads the same words. An app made from the starter takes the two strings
+  (`backup_now`, `restore_action`) and its test that presses „Wiederherstellen“ by hand.
+
+**Every web product**
+
+- `sb-form.js`: after a network failure or a 5xx the submit button reads its `data-sb-retry`; the script's own
+  „Noch mal versuchen“ / „Try again“ is gone. Without the attribute: console.error at the start and on the failure,
+  and the button keeps its label, never a word without its thing.
+- `sb-controls.js`: the „fail“ run of the specimen `[data-sb-demo-progress]` reads `data-sb-retry` the same way.
+- `sb-feedback.js`: the retry after a failed send reads „Rückmeldung noch mal senden“ / „Send feedback again“, as
+  on Android (`retry` in its table; `window.sbMessages["sb-feedback"]` may still change it).
+- The web bars and forms already put a secondary action („Abbrechen“) before the primary action; the action zone has
+  no secondary action. Nothing to change there.
+- Starters: the error view of `webapp-vite` and `browser-extension` reads „Seite noch mal laden“ / „Load the page
+  again“, the one of `desktop-tauri` „Fenster noch mal laden“ / „Load the window again“ (`error.retry`). A product
+  made from a starter takes the two words and its tests that press „Noch mal versuchen“.
+
+## v3.7.1
+
+A patch: the local data-path line of web products names this device again (owner's decision of 2026-12-15, D172). No
+renamed or removed token, class or signature.
+
+**What to do**
+
+- Website, web app, desktop app and browser extension: set your own copies of the line back to „Bleibt auf diesem
+  Gerät.“ / „Stays on this device.“ where the data lies in the browser or on the computer only.
+- Android: nothing; the line stays „Bleibt auf deinen Geräten.“ / „Stays on your devices.“ (TEC-12).
+
+**Every web product**
+
+- `sb-facts.js` (`onDevice`) and the starters `webapp-vite` and `browser-extension` (`localOnly`) say „Bleibt auf
+  diesem Gerät.“ / „Stays on this device.“: what a browser keeps does not move to a new device.
+
+## v3.7.0
+
+A minor release: the design refresh of D170 (7), looked at by the owner (D171). New palette role, changed token
+values; no renamed or removed token, class or signature.
+
+**What to do**
+
+- Update the copy and look once at your own screens in light and dark: cards, dialogs and sheets are rounder, the
+  layer line by day is dark grey, large titles are set tighter.
+- Draw your render pictures and store pictures anew; they change with the radii, the line and the type.
+- Replace own colours of a layer line (the text colour as a 2 px frame) with the token `x-sebaro.layer-line.color`
+  (web `--sb-x-sebaro-layer-line-color`, Android `SebaroTheme.tokens.x.layerLineColor`).
+
+**Every product**
+
+- New palette role `layer-line`: light #53555A (6.84:1 on bg, before the text ink #1C1E22), dark #76797F as before
+  (border-strong); warm #5B544C / #80776F. `x-sebaro.layer-line.color` points to it.
+- Light `hover-fill` #E9EBEE → #EEF0F4: a hovered row no longer looks like a field. Dark hover and pressed fills stay.
+- `radius.container` 12 → 16 px, `radius.sheet` 16 → 24 px.
+- Display, headline and title styles: negative letter spacing (−0.015 to −0.02 em) and tighter line heights.
+
+**Every web product**
+
+- Segmented controls lose the lines between their options; the bottom navigation marks the place with a 32 px line
+  centred over the icon; dialogs, sheets and popover menus fade out in 120 ms (at once with reduced motion).
+
+**Every Android app**
+
+- `SbSegmented` without dividers, `SbNavigationBar` with the short centred place line, `SbProductArea` and the widget
+  follow the radius tokens. D130 drops only positive letter spacing now (`SbWrapText`, `SbValueTile`).
+
+## v3.6.1
+
+A patch: fixes from an audit of the Android apps. No renamed or removed token, class or signature.
+
+**Every Android app with `SbShareRows`**
+
+- The mark of an expected share is left out when the bar is narrower than the mark itself (under 4 dp): before,
+  `coerceIn` threw an `IllegalArgumentException` and the screen crashed. Nothing has to change.
+
+**Every Android app made from the starter `android-compose`** (the starter's files are the product's own; take the
+changes over by hand where the product kept them)
+
+- `core/backup`: `KeystoreSealing.seal` deletes the Keystore key and makes a new one once when sealing fails
+  (a broken or invalidated key), so entering the password again after `BackupKeyLostException` stores the key again.
+- `core/backup`: the backup state file `backup.preferences_pb` is replaced by an empty one when it is corrupt
+  (`ReplaceFileCorruptionHandler` in `BackupModule`), and `DataStoreBackupStateStore.state` reads an `IOException` as
+  „backup off“; the backup then has to be set up again.
+- `feature/settings`: `backupRoute` and `restoreRoute` take their view model from their own
+  `rememberViewModelStoreOwner()` (`hiltViewModel<…>(rememberViewModelStoreOwner())`) instead of the owner around the
+  pane.
+- `NOTIFICATIONS.md`: words outside Compose resolve the app language with
+  `sbResolveAppLocale(context, appLocales(resources), fallback = Locale.ENGLISH)`.
+
+## v3.6.0
+
+A minor release, the first harvest of the gap lists and a lighter way through a new product (owner's OK of
+2026-12-14, D170). New parameters, parts, helpers and checks; no renamed or removed token, class or signature. The
+design refresh (radii, layer line, type, navigation) is not in this release: it waits for the owner's look (BA90).
+
+closes: [listrow-selected], [format-helpers], [product-area-shrink], [flow-row-public], [data-path-sentence], [web-segmented], [web-choice], [web-steps], [web-callout]
+
+**What to do**
+
+- Android: replace own `currentRow`/`currentTitle` helpers with `SbListRow(selected = …)`, own money, decimal,
+  duration, size and "in n days" formatters with `sbFormat*` where the output matches, own FlowRow workarounds with
+  `SbFlowRow`, own shrinking of `SbProductArea` values; drop the matching lines in `docs/sebaro-luecken.md`.
+- Android: the local data-path line is now „Bleibt auf deinen Geräten.“ / „Stays on your devices.“; replace your own
+  copies of the old sentence in strings.xml.
+- Web app and desktop: replace own Segmented, Choice, Steps and Callout with `react/*.tsx` of the copy.
+- Every product: add `node <copy>/checks/lint-text.mjs .` to CI (warnings only); Android also `lint-store.mjs` once
+  `app/src/main/play/listings/` exists. Fix a finding or mark it `sebaro-allow <ID>: <reason>`.
+- Android: take from the starter `RenderTest` (wide and large), `.github/contact_sheet.py` with the ci upload,
+  `StoreShotTest`, `release-size-limit.txt` (your measured size + 15 %) and `ViewsTableTest` with the two new columns
+  of `docs/ansichten.md`.
+- Android: take `sebaro-update.yml` (update pull request; secret `SEBARO_UPDATE_TOKEN`, own cron from `rename.py`),
+  `release.yml` input `storeEintrag`, the `promote.yml` warning about `docs/abnahme.md`, and the Kotlin hold of
+  `.github/dependabot.yml` (Kotlin 2.5 breaks Hilt 2.61).
+- Web products: move the weekly `cron` of `ci.yml` off `17 5 * * 1`; websites move `playwright test` into `test:e2e`.
+- Every product: start each new line of `docs/sebaro-luecken.md` with an id `[short-id]`; keep open questions in
+  `docs/offene-fragen.md` in the starter's format; `AGENTS.md` of the starter is the one reading plan.
+
+**Every Android app**
+
+- `SbListRow` has `selected: Boolean = false`: a 3 dp accent edge at the start, the title in link colour and title
+  weight, TalkBack hears "selected". Hidden binary bridges keep the old signatures.
+- New public helpers in `SbMessages.kt`: `sbFormatMoney`, `sbFormatDecimal` (true minus U+2212, no „−0,0“),
+  `sbFormatDuration`, `sbFormatFileSize`, `sbFormatRelativeDays`; each with a `Locale` and as a composable that reads
+  `sbAppLocale()`. Product wording such as „seit 2 Tagen überfällig“ stays the app's.
+- `SbProductArea` shrinks its value in steps from 92 to 32 sp to keep it on one line.
+- `SbFlowRow` is public.
+- `sbMessages().staysOnDevice` reads „Bleibt auf deinen Geräten.“ / „Stays on your devices.“ (TEC-12: normal data
+  moves along to a new device). Web parts, facts and the starters say the same.
+- `checks/lint-store.mjs` checks the Play listings (30/80/4000 characters, both languages, word rules).
+- The starter's `RenderTest` draws `wide` (840 dp) and `large` (English, font scale 1.3) besides light and dark
+  (qualifier order `…-notnight-xhdpi`); `ci.yml` writes `docs/screens/kontaktbogen.html` with
+  `.github/contact_sheet.py` and uploads `docs/screens/` as artifact `kontaktbogen` (7 days).
+- `StoreShotTest` (core/testing) draws the Play pictures DE+EN, 1080 × 2100, no alpha, into
+  `docs/play/screenshots/<de|en>/`, only with `-Psebaro.store=true`; `sebaro.android.rendertests` passes
+  `sebaro.store` on, so a product drops its own per-module `systemProperty("sebaro.store", …)` lines.
+- `release-size-limit.txt` and the ci step „Größe des Release“; set your own measured APK/AAB size + 15 %.
+- `docs/ansichten.md` has the columns „Zustände“ and „Render-Test“, checked by `ViewsTableTest`: list, overview and
+  search name an empty and an error case.
+- `sebaro-update.yml` opens an update pull request with at most ten lines of „What to do“ and the gap lines this
+  release closes; without `SEBARO_UPDATE_TOKEN` (fine-grained PAT or app token, Contents and Pull requests write) it
+  only checks, as before. A pull request opened with `GITHUB_TOKEN` would start no CI.
+- `release.yml` input `storeEintrag` (job `store-eintrag`, `publishReleaseListing`): only with the owner's OK, after
+  checking the service account's app permissions. The starter has `app/src/main/play/listings/{de-DE,en-US}/`.
+- `promote.yml` warns before production when `docs/abnahme.md` is missing, still the template or older than the last
+  change in `app/src` or `feature`.
+- `.github/dependabot.yml` holds Kotlin minor and major updates: Kotlin 2.5 writes metadata Hilt 2.61 cannot read.
+
+**Every web app and desktop app with React**
+
+- New parts in the core of the profiles webapp and desktop: `react/Segmented.tsx`, `react/Choice.tsx`,
+  `react/Steps.tsx` (writes its own short line from five steps on, `data-sb-own-now`), `react/Callout.tsx` (title or
+  lead word, actions, „Ausblenden“ moves the focus on, optional announcement). All words come from the product
+  (`stepOf`, `doneWord`, `hide.label`).
+
+**Every product**
+
+- New `checks/lint-text.mjs` in every profile copy: rules T1–T8 (U+202F/U+2009, „!“, „...“, gender signs, emoji,
+  „wir“, DE/EN keys of JSON words, bare „OK/Ja/Weiter“ action labels) as warnings; `--strict` fails on them later.
+  Exceptions: `sebaro-allow <ID>: <reason>` on the line or the line above; JSON: `sebaro-allow.txt` beside the file.
+- `product/product_kit.py` 1.6.0 (PRODUCT-CONTRACT 1.5): `sebaro.product.json` takes an optional `profile` (`data`
+  as `{de, en}`, `permissions`, `backup`, `network`); add it only after updating to this copy.
+- The starters bring `docs/offene-fragen.md` (recommendation first, pro and contra, „Gebaut als“, status; the build
+  never waits) and `docs/sebaro-luecken.md` with ids; `AGENTS.md` is the one reading plan, rules are looked up with
+  `jq '.rules[]|select(.id=="AKT-01")|{rule,do,dont,check}' <kit>/rules/rules.json`.
+- Websites from the astro starter: `npm test` is check and vitest; `npm run test:e2e` runs Playwright by hand.
+
+**The Foundry's own tools** (not in a copy): `tools/deps_refresh.py` (checksums of Gradle Dependabot pull requests,
+at most two repositories, daytime; after its push Dependabot no longer rebases: on a conflict comment
+`@dependabot recreate` and run again), `tools/luecken_ernte.py` (counts gap ids across products; a candidate from the
+second product), `tools/sammelseite.py` (one private page of open questions, gap candidates and store drafts),
+`tools/steckbrief.py` (privacy block and store skeleton from `profile`), `docs/messwerte-2026-12-14.md` (baseline).
+
+## v3.5.1
+
+A patch: a password field is private in a feedback picture. Since v3.5.0 „Passwort zeigen“ can show a password, and
+the field of the copy was not marked, so a picture taken while it was shown could hold the password in plain text.
+No renamed or removed token, class or signature.
+
+**Every Android app with a password field**
+
+- The control of `SbPasswordField` (the box with the value, not its label, help, error or „Passwort zeigen“) is
+  `Modifier.sbPrivate()`, shown or masked: black in the picture of `sbCaptureWindow` / `rememberSbFeedbackCapture()`.
+  Nothing has to change. An app that put `Modifier.sbPrivate()` on `SbPasswordField` itself, or on a box around it,
+  may remove it (a mark on the whole field blacks out its label and the row too).
+- `Modifier.sbPrivate()` and `SbPrivateAreas` moved from `SbFeedback.kt` (pack `feedback`) into the new core file
+  `designsystem/SbPrivate.kt`, same package, same names: an import stays as it is. An app without the pack `feedback`
+  has `sbPrivate()` now too; without the pack nothing reads the marks.
+
+**Every web app and desktop app with React**
+
+- The input of `react/PasswordField.tsx` carries `data-sb-private`. Nothing has to change; a product that wrapped
+  `PasswordField` or its own password input to mark it may remove that.
+
+**Every web product with a password field**
+
+- The password input carries `data-sb-private` beside `type="password"`, so it stays black in a feedback picture also
+  while „Passwort zeigen“ shows its value: `<input id="pw" type="password" data-sb-private
+  autocomplete="current-password" autocapitalize="off" spellcheck="false">`. Add it where the page writes its own
+  markup.
+- `sb-feedback.js` (pack `feedback`) also blacks out every password field without the attribute: an input of type
+  `password`, or with `autocomplete` `current-password` or `new-password`, which a shown field keeps. A field shown
+  as `type="text"` without such an `autocomplete` is private only with `data-sb-private`.
+
+## v3.5.0
+
+A minor release: a new parameter, a new React file and a new web pack; no renamed or removed token, class or signature.
+A password field may show its value (Blueprint `design/parts/text-field.md`, the owner's decision of 2026-12-10):
+„Passwort zeigen“ under the field shows the value as typed, starts off on every visit and keeps the focus in the field;
+a backup password always has it. Before, a password field had no key that shows the value.
+
+**Every Android app with a password field**
+
+- `SbPasswordField` puts the check row „Passwort zeigen“ (English „Show password“, the word `passwordShow` of the
+  words table) under the field, under its help or error: as wide as its words, at least 48 dp, TalkBack hears a
+  checkbox with its state. Checked shows the value, unchecked masks it again; the field stays the same, so focus,
+  cursor and selection stay, and a touch on the row does not take the focus from the field (the keyboard stays open).
+  It starts unchecked whenever the field enters the screen, also after a rotation, and is never stored. Every app
+  gets it with the update, the starter's backup and restore screens too; nothing has to change.
+- New parameter `reveal: Boolean = true`. `reveal = false` leaves the row out, only for a password that is not a
+  backup password and where the product decided against it. The old signature stays as a hidden binary bridge.
+- The `modifier` of `SbPasswordField` now sits on the column of field and row, no longer on the text field alone:
+  padding, width and `focusRequester` work as before (a requester reaches the field); a test that looks for the
+  field by a `testTag` from that modifier finds the column instead (`hasSetTextAction()` finds the field).
+- A product that built its own control beside the copy (a `PasswordInput` that swaps `SbPasswordField` for
+  `SbTextField` while shown, with its own „Passwort zeigen“ / „Passwort verbergen“ under the fields) can take
+  `SbPasswordField` alone after the update and remove its control and its strings. Each field then has its own row.
+
+**Every web app and desktop app with React**
+
+- New `react/PasswordField.tsx` (core of both profiles): `PasswordField({ id, label, help, error, value, onChange,
+  autoComplete, revealWord, reveal })`, a `Field` with `type="password"`, no corrections, and the check row under
+  it; `revealWord` is the product's word („Passwort zeigen“ / „Show password“). Same behaviour as on Android; sending
+  its form masks the value again. `Field` takes an optional `after` that stands under the error and the help.
+- A product with its own password field on `Field` and its own „Passwort zeigen“ (a checkbox under the fields) can
+  take `PasswordField` after the update and remove its own.
+
+**Every web product with a password field**
+
+- The markup of the row, under the field's error and help:
+  `<label class="sb-checkbox sb-field__reveal"><input type="checkbox" data-sb-reveal="<id of the field>"><span>Passwort zeigen</span></label>`,
+  the words in the page's language. The new pack `password` (all three web profiles) brings `js/sb-password.js`,
+  which switches the field and keeps focus and selection; without it the row does nothing, so a page with the row
+  loads it. It writes no words. The row stands at the field's start, as wide as its words; Edge's own eye in the
+  field is hidden where the row stands.
+
 ## v3.4.0
 
 A minor release with new functions (`sbWidgetSmall(…, options)`, `sbWidgetMedium(…, options)`), fixes found by a

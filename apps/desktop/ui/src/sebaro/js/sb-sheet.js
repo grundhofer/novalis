@@ -1,4 +1,4 @@
-// sb-sheet.js: the bottom sheet as a modal (D80 „Sheet mit Fokusfalle“).
+// sb-sheet.js: the bottom sheet and the side menu (dialog.sb-side-menu) as modals (D80 „Sheet mit Fokusfalle“).
 // Classic script (pages open from file://), CSP-safe: no inline handlers, no eval.
 // Markup carries the state; the sheet is a native modal dialog, so the page behind it is inert while it is open:
 //   <button class="sb-secondary-action" type="button" data-sb-opens="s1" aria-haspopup="dialog">Kategorie: Gesundheit</button>
@@ -24,7 +24,7 @@
                   "textarea:not([disabled]), [tabindex]:not([tabindex='-1']), summary";
   var from = new WeakMap();                                   // sheet -> element that had focus before it opened
 
-  function isSheet(el) { return el instanceof HTMLDialogElement && el.classList.contains("sb-sheet"); }
+  function isSheet(el) { return el instanceof HTMLDialogElement && (el.classList.contains("sb-sheet") || el.classList.contains("sb-side-menu")); }
   function open(sheet, opener) {
     if (!isSheet(sheet) || sheet.open) return;
     from.set(sheet, opener || document.activeElement);
@@ -52,7 +52,7 @@
   // Focus trap: wrap Tab inside the open sheet.
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Tab") return;
-    var sheet = document.querySelector("dialog.sb-sheet:modal");
+    var sheet = document.querySelector("dialog:is(.sb-sheet, .sb-side-menu):modal");
     if (!sheet) return;
     var list = Array.prototype.filter.call(sheet.querySelectorAll(FOCUSABLE), function (el) {
       if (el.getClientRects().length === 0) return false;     // not rendered

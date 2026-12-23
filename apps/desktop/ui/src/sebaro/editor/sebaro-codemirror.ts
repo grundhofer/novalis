@@ -76,7 +76,7 @@ export const sebaroEditorTheme = EditorView.theme({
   // the selection is never covered: drawSelection paints it under the text; while a selection is not empty (sebaroSelectionMark)
   // the current line and inline code drop their grounds, so nothing covers it
   "&[data-sb-selection] .cm-activeLine, &[data-sb-selection] .sb-cm-code": { backgroundColor: "transparent" },
-  // a diff in the editor, as sb-diff (D85): the line fill only with its sign in the gutter; after
+  // a diff in the editor (D85): the line fill only with its sign in the gutter; after
   // .cm-activeLine, so the current line keeps the fill of its change
   ".sb-cm-inserted": { backgroundColor: "var(--sb-color-success-subtle)" },
   ".sb-cm-deleted": { backgroundColor: "var(--sb-color-danger-subtle)" },

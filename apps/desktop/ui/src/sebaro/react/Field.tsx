@@ -14,11 +14,13 @@ type Props = {
   error?: string;
   /** a class for the frame of the control, e.g. sb-select */
   frame?: string;
+  /** what stands under the error and the help: the check row „Passwort zeigen“ of PasswordField */
+  after?: ReactNode;
   children(control: ControlProps): ReactNode;
 };
 
 /** A field: the label above, the control, then the error (a red line, a glyph and a sentence) and the help. */
-export function Field({ id, label, optional, help, error, frame, children }: Props) {
+export function Field({ id, label, optional, help, error, frame, after, children }: Props) {
   const described = [error && `${id}-error`, help && `${id}-help`].filter(Boolean).join(" ");
   return (
     <div className="sb-field">
@@ -45,6 +47,7 @@ export function Field({ id, label, optional, help, error, frame, children }: Pro
           <span>{help}</span>
         </p>
       )}
+      {after}
     </div>
   );
 }
