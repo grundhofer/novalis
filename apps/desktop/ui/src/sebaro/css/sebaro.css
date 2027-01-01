@@ -2981,7 +2981,7 @@ div.sb-side-nav__head { display: flex; align-items: center; gap: var(--sb-space-
    the plain bar. html[data-sb-fullscreen] (set by the app in full screen, where macOS hides the lights) gives the
    room back. A specimen names its platform on the window itself. */
 :root[data-sb-platform="mac"]:not([data-sb-fullscreen]) .sb-window--fill > .sb-window__titlebar,
-.sb-window[data-sb-platform="mac"] > .sb-window__titlebar { padding-inline-start: var(--sb-x-sebaro-traffic-light-room); }
+.sb-window[data-sb-platform="mac"] > .sb-window__titlebar { padding-inline-start: calc(var(--sb-x-sebaro-traffic-light-room) + 8px); }   /* 8 px more: since macOS 26 the buttons are larger and end at 76 px */
 /* the traffic-light band at large text (NV-J): the system's buttons do not move with the text
    (trafficLightPosition y 25), so the bar keeps 3 px above and below in px (48 = 3 + a 40 px label line at
    200 % + 3 + the 2 px layer line; the 0.25rem made it 58 px) and the tile and the tools stand at the top of the bar,

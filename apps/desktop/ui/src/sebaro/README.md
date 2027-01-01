@@ -124,7 +124,7 @@ node <this folder>/checks/update-copy.mjs --packs <pack>,<pack>
 | `editor/` | packs `editor-shiki`, `editor-codemirror`: the code looks as files (section *Editor*) |
 | `CHANGES.md` | what changed for a product, release by release, and what to do after an update (section *Keep in sync*) |
 
-**Sizes, for a page budget**, in bytes as shipped and minified (without comments and white space; a bundler's minifier gets a little less): `tokens.css` 47,294 and 40,325; `css/sebaro.css` of the core alone 299,674 and 180,487, with every pack 365,241 and 222,977; the pack table has what each pack adds. `icons/sprite.svg`, inlined in every page: 63,173. The sizes of this copy's two files, also gzip'ed, are in `sebaro-export.json` under `cssSizes`.
+**Sizes, for a page budget**, in bytes as shipped and minified (without comments and white space; a bundler's minifier gets a little less): `tokens.css` 47,294 and 40,325; `css/sebaro.css` of the core alone 299,760 and 180,499, with every pack 365,327 and 222,989; the pack table has what each pack adds. `icons/sprite.svg`, inlined in every page: 63,173. The sizes of this copy's two files, also gzip'ed, are in `sebaro-export.json` under `cssSizes`.
 
 ## Plain HTML
 

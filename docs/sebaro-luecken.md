@@ -979,4 +979,5 @@ Die Kopie kommt aus sebaros Release `v6.2.0` (vorher `v5.0.1`), Profil und Paket
 | `.sb-window`, Aktionszone | erledigt: `sb-window__stage` fasst Inhalt und Zone zusammen; `.nv-stage` ist weg |
 | `.sb-window`, Licht | erledigt: Das Licht gehört zur Kachel und geht mit dem Schalter und in einem Fenster hinten aus. In `.nv-stage` blieb der weite Schein stehen, wenn „Licht am Hauptknopf“ aus war |
 | Editor-Theme, Grund | erledigt: In der Kachel hat der Editor keinen eigenen Grund |
+| Titelleiste auf macOS (neu gefunden) | erledigt: Seit macOS 26 sind die Fensterknöpfe größer und standen 4 px vor dem Zeichen; sebaro lässt jetzt 88 statt 80 px Platz |
 | Leiste an der Markierung · Werkzeuge ohne Icon · Baumzeile, Breite · Baumzeile, Datum | offen, wie in Z19 |

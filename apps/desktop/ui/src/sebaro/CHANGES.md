@@ -33,6 +33,8 @@ Websites and Android get nothing new.
   the text; a notice on a document stands on `symbol-fill`; the content fades out over the zone; a divider shows under the
   pointer and with the keyboard's focus.
 - A window that is not in front has no light (`html[data-sb-window-active="false"]`, set by `sb-window.js` or the app).
+- On macOS the title bar leaves 88 px instead of 80 px at its start: the window buttons of macOS 26 and later are larger and
+  stood 4 px from the app sign.
 - `sb-window.js`: choosing the pinned tab scrolls the row of tabs back to its start; a row scrolled further stopped short.
 
 ## v6.1.0
