@@ -1,7 +1,7 @@
 {
   "generated": "generated — do not edit · tools/icons.py 1.1.0",
   "system": "sebaro",
-  "source_sha256": "ffea25aa5a722d33",
+  "source_sha256": "8a8f40a4b8ff2fbc",
   "grammar": {
     "name": "Line 1.75 round",
     "summary": "1.75 stroke at 24 (1.5 on 16 masters, 2 on spots), round caps and joins, container radius 2 (below 8: 1), straight segments at 0/30/45/60/90/120/135/150 plus circular arcs and free curves, clear gap >= 2.25, at most 4 parts beside the main outline, no signature detail; filled only for selected navigation, toggles that are on and the four status icons at 16 px",
@@ -36,8 +36,55 @@
     "web": "<svg class=\"sb-icon sb-icon--24\" aria-hidden=\"true\" focusable=\"false\"><use href=\"sprite.svg#NAME\"/></svg>",
     "compose": "Icon(SebaroIcons.Outline.Name, contentDescription = null)"
   },
-  "count": 125,
+  "count": 132,
   "icons": [
+    {
+      "name": "account",
+      "canonical": null,
+      "de": null,
+      "category": "content",
+      "aliases": [
+        "bank-card"
+      ],
+      "tags": {
+        "de": [
+          "Konto",
+          "Girokonto",
+          "Bankkarte",
+          "Karte"
+        ],
+        "en": [
+          "account",
+          "current account",
+          "bank card",
+          "card"
+        ]
+      },
+      "variants": {
+        "outline": [
+          24
+        ],
+        "filled": [],
+        "spot": false
+      },
+      "rtl": "none",
+      "status": "review",
+      "source": "own",
+      "license": "sebaro",
+      "sprite": [
+        "account"
+      ],
+      "compose": [
+        "SebaroIcons.Outline.Account",
+        "SebaroIcons.Outline16.Account",
+        "SebaroIcons.Outline20.Account",
+        "SebaroIcons.Outline32.Account"
+      ],
+      "compose_cuts": {},
+      "android": [
+        "ic_sb_account_24"
+      ]
+    },
     {
       "name": "arrow-down",
       "canonical": null,
@@ -263,6 +310,99 @@
       "compose_cuts": {},
       "android": [
         "ic_sb_back_to_text_24"
+      ]
+    },
+    {
+      "name": "backspace",
+      "canonical": null,
+      "de": null,
+      "category": "actions",
+      "aliases": [
+        "delete-left"
+      ],
+      "tags": {
+        "de": [
+          "Ziffer löschen",
+          "Rückschritt",
+          "Rücktaste",
+          "letztes Zeichen löschen"
+        ],
+        "en": [
+          "backspace",
+          "delete digit",
+          "delete last character"
+        ]
+      },
+      "variants": {
+        "outline": [
+          24
+        ],
+        "filled": [],
+        "spot": false
+      },
+      "rtl": "mirror",
+      "status": "review",
+      "source": "own",
+      "license": "sebaro",
+      "sprite": [
+        "backspace"
+      ],
+      "compose": [
+        "SebaroIcons.Outline.Backspace",
+        "SebaroIcons.Outline16.Backspace",
+        "SebaroIcons.Outline20.Backspace",
+        "SebaroIcons.Outline32.Backspace"
+      ],
+      "compose_cuts": {},
+      "android": [
+        "ic_sb_backspace_24"
+      ]
+    },
+    {
+      "name": "basket",
+      "canonical": null,
+      "de": null,
+      "category": "content",
+      "aliases": [
+        "shopping-basket"
+      ],
+      "tags": {
+        "de": [
+          "Lebensmittel",
+          "Einkauf",
+          "Einkaufskorb",
+          "Korb"
+        ],
+        "en": [
+          "groceries",
+          "shopping",
+          "shopping basket",
+          "basket"
+        ]
+      },
+      "variants": {
+        "outline": [
+          24
+        ],
+        "filled": [],
+        "spot": false
+      },
+      "rtl": "none",
+      "status": "review",
+      "source": "own",
+      "license": "sebaro",
+      "sprite": [
+        "basket"
+      ],
+      "compose": [
+        "SebaroIcons.Outline.Basket",
+        "SebaroIcons.Outline16.Basket",
+        "SebaroIcons.Outline20.Basket",
+        "SebaroIcons.Outline32.Basket"
+      ],
+      "compose_cuts": {},
+      "android": [
+        "ic_sb_basket_24"
       ]
     },
     {
@@ -533,6 +673,53 @@
       "compose_cuts": {},
       "android": [
         "ic_sb_camera_24"
+      ]
+    },
+    {
+      "name": "cash",
+      "canonical": null,
+      "de": null,
+      "category": "content",
+      "aliases": [
+        "banknote"
+      ],
+      "tags": {
+        "de": [
+          "Bargeld",
+          "Geldschein",
+          "Schein",
+          "Geld",
+          "Kasse"
+        ],
+        "en": [
+          "cash",
+          "banknote",
+          "money"
+        ]
+      },
+      "variants": {
+        "outline": [
+          24
+        ],
+        "filled": [],
+        "spot": false
+      },
+      "rtl": "none",
+      "status": "review",
+      "source": "own",
+      "license": "sebaro",
+      "sprite": [
+        "cash"
+      ],
+      "compose": [
+        "SebaroIcons.Outline.Cash",
+        "SebaroIcons.Outline16.Cash",
+        "SebaroIcons.Outline20.Cash",
+        "SebaroIcons.Outline32.Cash"
+      ],
+      "compose_cuts": {},
+      "android": [
+        "ic_sb_cash_24"
       ]
     },
     {
@@ -2456,6 +2643,53 @@
       ]
     },
     {
+      "name": "income",
+      "canonical": null,
+      "de": null,
+      "category": "content",
+      "aliases": [
+        "money-in"
+      ],
+      "tags": {
+        "de": [
+          "Einnahme",
+          "Eingang",
+          "Gehalt",
+          "Geldeingang"
+        ],
+        "en": [
+          "income",
+          "money in",
+          "salary",
+          "deposit"
+        ]
+      },
+      "variants": {
+        "outline": [
+          24
+        ],
+        "filled": [],
+        "spot": false
+      },
+      "rtl": "none",
+      "status": "review",
+      "source": "own",
+      "license": "sebaro",
+      "sprite": [
+        "income"
+      ],
+      "compose": [
+        "SebaroIcons.Outline.Income",
+        "SebaroIcons.Outline16.Income",
+        "SebaroIcons.Outline20.Income",
+        "SebaroIcons.Outline32.Income"
+      ],
+      "compose_cuts": {},
+      "android": [
+        "ic_sb_income_24"
+      ]
+    },
+    {
       "name": "info",
       "canonical": "info",
       "de": "Hinweis (Callout)",
@@ -3299,7 +3533,9 @@
         "outline": [
           24
         ],
-        "filled": [],
+        "filled": [
+          24
+        ],
         "spot": false
       },
       "rtl": "none",
@@ -3307,17 +3543,21 @@
       "source": "own",
       "license": "sebaro",
       "sprite": [
-        "pause"
+        "pause",
+        "pause--filled"
       ],
       "compose": [
         "SebaroIcons.Outline.Pause",
         "SebaroIcons.Outline16.Pause",
         "SebaroIcons.Outline20.Pause",
-        "SebaroIcons.Outline32.Pause"
+        "SebaroIcons.Outline32.Pause",
+        "SebaroIcons.Filled.Pause",
+        "SebaroIcons.Filled16.Pause"
       ],
       "compose_cuts": {},
       "android": [
-        "ic_sb_pause_24"
+        "ic_sb_pause_24",
+        "ic_sb_pause_filled_24"
       ]
     },
     {
@@ -5009,6 +5249,53 @@
       ]
     },
     {
+      "name": "ticket",
+      "canonical": null,
+      "de": null,
+      "category": "content",
+      "aliases": [
+        "admission"
+      ],
+      "tags": {
+        "de": [
+          "Freizeit",
+          "Eintrittskarte",
+          "Ticket",
+          "Kino"
+        ],
+        "en": [
+          "leisure",
+          "ticket",
+          "admission",
+          "cinema"
+        ]
+      },
+      "variants": {
+        "outline": [
+          24
+        ],
+        "filled": [],
+        "spot": false
+      },
+      "rtl": "none",
+      "status": "review",
+      "source": "own",
+      "license": "sebaro",
+      "sprite": [
+        "ticket"
+      ],
+      "compose": [
+        "SebaroIcons.Outline.Ticket",
+        "SebaroIcons.Outline16.Ticket",
+        "SebaroIcons.Outline20.Ticket",
+        "SebaroIcons.Outline32.Ticket"
+      ],
+      "compose_cuts": {},
+      "android": [
+        "ic_sb_ticket_24"
+      ]
+    },
+    {
       "name": "timer",
       "canonical": "timer",
       "de": "Timer, Intervall, Pomodoro",
@@ -5106,6 +5393,52 @@
       ]
     },
     {
+      "name": "transfer",
+      "canonical": null,
+      "de": null,
+      "category": "actions",
+      "aliases": [
+        "swap"
+      ],
+      "tags": {
+        "de": [
+          "Umbuchung",
+          "Überweisung",
+          "Übertrag",
+          "Tauschen"
+        ],
+        "en": [
+          "transfer",
+          "move between accounts",
+          "swap"
+        ]
+      },
+      "variants": {
+        "outline": [
+          24
+        ],
+        "filled": [],
+        "spot": false
+      },
+      "rtl": "none",
+      "status": "review",
+      "source": "own",
+      "license": "sebaro",
+      "sprite": [
+        "transfer"
+      ],
+      "compose": [
+        "SebaroIcons.Outline.Transfer",
+        "SebaroIcons.Outline16.Transfer",
+        "SebaroIcons.Outline20.Transfer",
+        "SebaroIcons.Outline32.Transfer"
+      ],
+      "compose_cuts": {},
+      "android": [
+        "ic_sb_transfer_24"
+      ]
+    },
+    {
       "name": "trash",
       "canonical": "trash",
       "de": "Löschen",
@@ -5199,12 +5532,12 @@
         "de": [
           "Person",
           "Profil",
-          "Konto"
+          "Benutzerkonto"
         ],
         "en": [
           "user",
           "person",
-          "account"
+          "user account"
         ]
       },
       "variants": {

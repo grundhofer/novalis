@@ -63,10 +63,10 @@ A copy holds the core of its profile and the packs named when it was written, no
 
 | Pack | What | Holds | Needs | CSS bytes, minified |
 |---|---|---|---|---|
-| `board` | board, its narrow layout and the collaboration patterns | CSS board; `js/sb-board.js` | — | 12,829 |
+| `board` | board, its narrow layout and the collaboration patterns | CSS board; `js/sb-board.js` | — | 12,722 |
 | `charts` | charts | CSS charts | — | 16,634 |
 | `notes` | footnotes: the digits, the list of notes and the popover below 1024 px | CSS notes; `js/sb-notes.js` | — | 4,158 |
-| `feedback` | feedback from inside the product: a bug, a wish or a question as a public issue, with a picture whose private parts are black (Blueprint parts/feedback) | CSS feedback; `js/sb-feedback.js`; `react/Feedback.tsx` | — | 8,931 |
+| `feedback` | feedback from inside the product: a bug, a wish or a question as a public issue, with a picture whose private parts are black (Blueprint parts/feedback) | CSS feedback; `js/sb-feedback.js`; `react/Feedback.tsx` | — | 8,976 |
 | `facts` | facts/: the rules of the product's facts.json, that is the contract, its schema and its checker for the product's CI; it brings no look and no script | `facts/` | — | — |
 | `tabs` | tabs keyboard | `js/sb-tabs.js` | — | — |
 | `controls` | disclosure, dialog and toast wiring, the language as a stored choice | `js/sb-controls.js` | — | — |
@@ -83,7 +83,7 @@ A copy holds the core of its profile and the packs named when it was written, no
 
 | Pack | Blocks | Other classes its rules name | Its scripts |
 |---|---|---|---|
-| `board` | `sb-board`, `sb-canvas`, `sb-pointer`, `sb-vote`, `sb-wheel` | `sb-card`, `sb-card--hidden`, `sb-card--item`, `sb-card__meta`, `sb-card__text`, `sb-card__title`, `sb-category`, `sb-category--1`, `sb-category--2`, `sb-category--3`, `sb-category--4`, `sb-category--5`, `sb-category--6`, `sb-dialog__qr`, `sb-dialog__text`, `sb-field`, `sb-field__control`, `sb-icon`, `sb-icon-button` | — |
+| `board` | `sb-board`, `sb-canvas`, `sb-pointer`, `sb-vote`, `sb-wheel` | `sb-card`, `sb-card--hidden`, `sb-card--item`, `sb-card__meta`, `sb-card__text`, `sb-card__title`, `sb-category`, `sb-category--1`, `sb-category--2`, `sb-category--3`, `sb-category--4`, `sb-category--5`, `sb-category--6`, `sb-dialog__qr`, `sb-dialog__text`, `sb-field`, `sb-icon`, `sb-icon-button` | — |
 | `charts` | `sb-chart` | `sb-icon` | — |
 | `notes` | `sb-check-glyph`, `sb-note-refs` | `sb-icon`, `sb-note`, `sb-note-popover`, `sb-note-popover__body`, `sb-note-popover__claim`, `sb-note-popover__close`, `sb-note-ref`, `sb-note__back`, `sb-note__backs`, `sb-note__body`, `sb-note__by`, `sb-note__checks`, `sb-note__result`, `sb-notes`, `sb-notes__list`, `sb-notes__title` | — |
 | `feedback` | `sb-feedback-editor` | `sb-feedback`, `sb-feedback__actions`, `sb-feedback__add`, `sb-feedback__back`, `sb-feedback__context`, `sb-feedback__done`, `sb-feedback__done-title`, `sb-feedback__head`, `sb-feedback__kind`, `sb-feedback__kind-go`, `sb-feedback__kind-hint`, `sb-feedback__kind-icon`, `sb-feedback__kind-text`, `sb-feedback__kinds`, `sb-feedback__legend`, `sb-feedback__message`, `sb-feedback__note`, `sb-feedback__optional`, `sb-feedback__picture`, `sb-feedback__picture-actions`, `sb-feedback__pictures`, `sb-feedback__says`, `sb-feedback__step`, `sb-feedback__title`, `sb-feedback__write`, `sb-icon`, `sb-icon-button` | `sb-field__control`, `sb-field__error`, `sb-icon--16`, `sb-primary-action`, `sb-primary-action__label` |
@@ -124,7 +124,7 @@ node <this folder>/checks/update-copy.mjs --packs <pack>,<pack>
 | `editor/` | packs `editor-shiki`, `editor-codemirror`: the code looks as files (section *Editor*) |
 | `CHANGES.md` | what changed for a product, release by release, and what to do after an update (section *Keep in sync*) |
 
-**Sizes, for a page budget**, in bytes as shipped and minified (without comments and white space; a bundler's minifier gets a little less): `tokens.css` 46,302 and 39,441; `css/sebaro.css` of the core alone 287,609 and 172,274, with every pack 353,256 and 214,826; the pack table has what each pack adds. `icons/sprite.svg`, inlined in every page: 60,571. The sizes of this copy's two files, also gzip'ed, are in `sebaro-export.json` under `cssSizes`.
+**Sizes, for a page budget**, in bytes as shipped and minified (without comments and white space; a bundler's minifier gets a little less): `tokens.css` 47,294 and 40,325; `css/sebaro.css` of the core alone 292,031 and 175,103, with every pack 357,598 and 217,593; the pack table has what each pack adds. `icons/sprite.svg`, inlined in every page: 63,173. The sizes of this copy's two files, also gzip'ed, are in `sebaro-export.json` under `cssSizes`.
 
 ## Plain HTML
 
@@ -336,7 +336,7 @@ node cut-css.mjs sebaro dist/sebaro.cut.css dist src/site.css sebaro-product/sig
 - **Custom properties** are cut too: one stays when a rule that stays reads it, through other custom properties as well, when a file of the site names it, when `icons/sprite.css` of this folder reads it, or when a script of the copy reads it. A value set from JavaScript by a name the site's files do not hold (`"--sb-" + name`) is not seen: write the name out. A site that loads `tokens.tailwind.css` names it among its CSS files; it reads nearly every token.
 - **A check to keep:** `product/` and `checks/` do not check the cut. After a change of the pages, compare a few of them in a browser with the whole stylesheet, in light and dark, also after the scripts ran. `checks/sb-colour-count.js` resolves every colour token: run it on a page with the whole `tokens.css`.
 
-**The icon sprite.** `icons/sprite.svg` inlined as it is costs 60,571 bytes on every page. A site with a budget inlines only the symbols its pages use. Save this as `cut-icons.mjs` (Node 20+, built-ins only):
+**The icon sprite.** `icons/sprite.svg` inlined as it is costs 63,173 bytes on every page. A site with a budget inlines only the symbols its pages use. Save this as `cut-icons.mjs` (Node 20+, built-ins only):
 
 ```js
 // cut-icons.mjs: icons/sprite.svg of the copy with the symbols the site's pages use, to inline in place of the whole.
@@ -403,9 +403,10 @@ Not part of the product: load them only on a development page or in a CI browser
 | `data-sb-dialog-cancel` | on the one cancel button in `.sb-dialog__actions`: it is not counted as an outlined action (the first marked one only; never guessed from its word) |
 | `data-sb-web-app-head` | the head of a web app: a theme button inside it fails (`headerThemeButtons`); a website's header never carries the mark |
 | `data-sb-person="<1-12>"` | on an `.sb-avatar` or `.sb-person`: the tone of that person. A person tone as a line there has a role; as a fill, as text or anywhere else it is a colour without one |
+| `data-sb-window-toggle` | on the toggle of a window's pane, as the markup of the window has it: with `aria-expanded="true"` it keeps no ground of its own, so the mixed ground of a key whose menu is open is there a colour without a role |
 | `data-sb-colour-count="<name>"` | on a development page: the element the line of the view `<name>` is written into |
 
-The result: `{primary, place, status, signs, unknown, textOnColour, expected, spurs, spurErrors, viewType, viewTypeErrors, framePrimary, outlinedAreas, headerThemeButtons, pass, line}`. `pass` asks for the expected number of primary-action fills, no colour without a role (`unknown` lists them), no text on a coloured fill, no error of the Spur (at most one in a view, no control in it, its share `--sb-value` a number from 0 to 1), no view-type error, at most one primary action in an app frame, no theme button in a web app's head and at most one outlined action per area. Count each view in light and dark (`<html data-theme>`).
+The result: `{primary, place, status, signs, unknown, textOnColour, expected, spurs, spurErrors, viewType, viewTypeErrors, framePrimary, outlinedAreas, headerThemeButtons, pass, line}`. `pass` asks for the expected number of primary-action fills, no colour without a role (`unknown` lists them; the ground a key mixes under the pointer, pressed or with its menu open has one on that key in that state alone), no text on a coloured fill, no error of the Spur (at most one in a view, no control in it, its share `--sb-value` a number from 0 to 1), no view-type error, at most one primary action in an app frame, no theme button in a web app's head and at most one outlined action per area. Count each view in light and dark (`<html data-theme>`).
 
 In CI (Playwright, after the page has loaded and its transitions have ended):
 
@@ -528,7 +529,7 @@ Name every CSS **source file** of the product, then the folder of its pages, whi
 | `L1` | `--sb-color-primary-action*` and `--sb-color-on-primary-action` only in rules whose selector contains `.sb-primary-action` |
 | `L2` | no `--sb-color-{accent,success,warning,danger,info}-subtle` and no `--sb-color-text-on-*` anywhere (no tinted areas); the one exception: the kind circles of feedback, in rules whose selector names `.sb-feedback__kind` |
 | `L3` | no `data-product` in CSS or on any page element; generated fixed-pair tiles use inert `data-sb-product` (D40) |
-| `L4` | `background` with `accent`, `link`, `success`, `warning`, `danger` or `info` only in `.sb-switch`, `.sb-radio`, `.sb-spur` rules (indicator fills without text), or mixed into `--sb-color-control-fill` (`color-mix(in oklab, var(--sb-color-control-fill), …)`: a key under the pointer). The lint reads the property, not the size of the box: a place line is a border, as `css/sebaro.css` draws it (`border-inline-start: var(--sb-border-width-strong) solid var(--sb-color-accent)`), and a 3 px box with an accent `background` is reported |
+| `L4` | `background` with `accent`, `link`, `success`, `warning`, `danger` or `info` only in `.sb-switch`, `.sb-radio`, `.sb-spur` rules (indicator fills without text), or mixed into `--sb-color-control-fill` or `--sb-color-choice-fill` (`color-mix(in oklab, var(--sb-color-control-fill), …)`: a key under the pointer). The lint reads the property, not the size of the box: a place line is a border, as `css/sebaro.css` draws it (`border-inline-start: var(--sb-border-width-strong) solid var(--sb-color-accent)`), and a 3 px box with an accent `background` is reported |
 | `L5` | no hex, `rgb(`, `hsl(` or named colours in `css/sebaro.css` (only `var(--sb-*)`, `var(--sb-x-sebaro-*)`) |
 | `L6` | no remote URL in CSS or pages (`https?://` outside `href` of real links) |
 | `L7` | the notes list is never laid out in columns: no `columns`, no multi-column `grid-template-columns` on `.sb-notes__list` |
