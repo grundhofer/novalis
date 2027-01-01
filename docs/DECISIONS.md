@@ -1110,6 +1110,18 @@ accepted and sebaro's rules:
 
 Recorded as **ADR-0060**; it supersedes **ADR-0052** and #2 of **ADR-0051**.
 
+## Answered 2027-01-01
+
+sebaro's version 6 for novalis, sebaro's own window part with it, and the
+icon (verbatim „ja, bitte machen und entsprechend foundry und blueprint mit
+updaten. denk auch an das icon“):
+- the deeper blue, and the tile with its light from sebaro instead of from
+  novalis
+- „Licht am Hauptknopf“ off puts out the wide light too
+- the icon checked and kept: the kit draws the same one
+
+Recorded as **ADR-0061**.
+
 ## Open items after the week-1 scaffold (2026-09-05)
 
 These came out of the build and need your yes before they are closed:

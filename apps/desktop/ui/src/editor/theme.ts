@@ -74,7 +74,7 @@ export const EDITOR_LOOKS: Readonly<Record<string, Record<string, string>>> = {
   // the text (spec/02 §4.25.2): its rows carry their own ground and
   // hairline; the panels only keep the editor's text colour.
   ".cm-panels": {
-    backgroundColor: "var(--nv-ground)",
+    backgroundColor: "var(--sb-stage-ground)",
     color: "var(--sb-color-text)",
   },
   ".cm-panels.cm-panels-top": { borderBottom: "none" },

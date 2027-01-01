@@ -253,7 +253,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--nv-ground);
+  background: var(--sb-stage-ground);
 }
 
 .table-body {

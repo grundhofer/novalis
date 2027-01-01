@@ -332,6 +332,7 @@
     var cs = getComputedStyle(nav), width = nav.clientWidth - px(cs.paddingInlineStart) - px(cs.paddingInlineEnd);
     if (items.length < 2 || !labels.every(Boolean) || cs.display !== "grid" || width <= 0) return;   // the rail: a column
     var n = items.length, lcs = getComputedStyle(labels[0]);
+    width -= (n - 1) * px(cs.columnGap);   // the gaps between the places are no room for words
     var drawn = px(lcs.fontSize), spacing = px(lcs.letterSpacing);
     var scale = px(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
     var floor = Math.min(drawn, drawn / scale);   // the size at 100 % text

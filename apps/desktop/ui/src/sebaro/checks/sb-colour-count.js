@@ -45,6 +45,7 @@ function sbControlLevels(view) {
 // Every view root carries data-sb-view="<name>" (and data-sb-primary-expected="0" where the view has no primary
 // action). The line is written into the element [data-sb-colour-count="<name>"], e.g.
 // „Farbprüfung: Hauptaktion 1 · Ort 4 · Status 3 · App-Zeichen 1 · Farben ohne Rolle 0 · Text auf Farbfläche 0 · bestanden“.
+// The ink of an icon tile (.sb-icon-tile) is a letter or a glyph of the entry, never a place, and is not counted.
 // Sign tiles (.sb-sign-tile) count as „App-Zeichen“, not as colours. Colours with a local job count only inside their
 // part (LOCAL below; anywhere else they are colours without a role): the category tones in .sb-category (D91 C1b), the mark in mark / .sb-mark
 // (C2a), the categorical, sequential and diverging chart colours in charts (D91 G6a) and
@@ -57,7 +58,7 @@ function sbColourCount(view) {
   var ROLES = {
     neutral: ["bg", "surface", "surface-raised", "surface-sunken", "text", "text-muted", "text-subtle", "border",
       "border-strong", "scrim", "on-accent", "on-primary-action", "on-place-fill", "hover-fill", "pressed-fill",
-      "control-fill", "track"],
+      "control-fill", "symbol-fill", "choice-fill", "bar-fill", "track"],
     // before place: the action blue is also the accent and the link; only as a fill is it a main action
     primary: ["primary-action", "primary-action-hover", "primary-action-pressed"],
     place: ["place-fill", "accent", "link", "link-visited", "focus", "selection"],
@@ -78,6 +79,20 @@ function sbColourCount(view) {
   var PERSONS = series("--sb-person-", 12);
   // the kind circles of feedback (FAR-02's second exception): a subtle fill and its ink behind an icon, never text
   var KIND = ["danger", "success", "accent"].reduce(function (a, s) { return a.concat(["--sb-color-" + s + "-subtle", "--sb-color-text-on-" + s + "-subtle"]); }, []);
+  // the ground a key mixes for its state (sebaro.css), each as written there: a role only as the fill of that key in that
+  // state, never at rest, on another part, as a line or as text
+  var KEY_HOVER = "color-mix(in oklab, var(--sb-color-control-fill), var(--sb-color-link) 10%)";
+  var KEY_PRESSED = "color-mix(in oklab, var(--sb-color-control-fill), var(--sb-color-link) 18%)";
+  var STATES = [                                             // [the mixed ground, the key in its state]
+    [KEY_HOVER, ".sb-theme-button:hover, .sb-theme-button.is-hover, .sb-secondary-action:hover, .sb-secondary-action.is-hover"],
+    [KEY_HOVER, ".sb-code__copy:hover, .sb-code__copy.is-hover, .sb-feedback__kind:hover, .sb-feedback__kind.is-hover"],
+    // its menu or popup is open; a pane toggle keeps no ground
+    [KEY_HOVER, '.sb-secondary-action--compact[aria-expanded="true"]:is([aria-haspopup]:not([aria-haspopup="false"]), [popovertarget], [aria-controls]:not([data-sb-window-toggle]))'],
+    [KEY_PRESSED, ".sb-theme-button:active, .sb-theme-button.is-pressed, .sb-secondary-action:active, .sb-secondary-action.is-pressed"],
+    ["color-mix(in oklab, var(--sb-color-choice-fill), var(--sb-color-danger) 5%)", ".sb-danger-action:hover, .sb-danger-action.is-hover"],
+    ["color-mix(in oklab, var(--sb-color-choice-fill), var(--sb-color-danger) 10%)", ".sb-danger-action:active, .sb-danger-action.is-pressed"],
+    ["color-mix(in oklab, var(--sb-color-place-fill), var(--sb-color-on-place-fill) 20%)", '.sb-doc-tabs__tab[aria-selected="true"] + .sb-doc-tabs__close:is(:hover, :active)']
+  ];
   var map = {}, local = {}, person = {}, probe = document.createElement("span");
   view.appendChild(probe);                                   // resolves every role in the view's own mode
   Object.keys(ROLES).forEach(function (group) {
@@ -107,6 +122,13 @@ function sbColourCount(view) {
     var c = getComputedStyle(probe).color;
     if (!(c in map)) person[c] = true;
   });
+  var states = {};
+  STATES.forEach(function (job) {
+    probe.style.color = job[0];
+    var c = getComputedStyle(probe).color;
+    if (!(c in map)) (states[c] = states[c] || []).push(job[1]);
+  });
+  function stateFill(e, c) { return !!states[c] && states[c].some(function (sel) { return e.matches(sel); }); }
   probe.style.color = "var(--sb-color-place-fill)";
   var placeFill = getComputedStyle(probe).color;
   view.removeChild(probe);
@@ -151,6 +173,8 @@ function sbColourCount(view) {
       if (!group && local[p[1]] && local[p[1]].some(function (sel) { return e.closest(sel); })) return;
       if (kind[p[1]] && p[0] !== "text" && e.closest(".sb-feedback__kind-icon")) return;
       if (!group && person[p[1]] && p[0] === "line" && e.closest(".sb-avatar[data-sb-person], .sb-person[data-sb-person]")) return;
+      if (!group && p[0] === "fill" && stateFill(e, p[1])) return;
+      if (p[0] !== "fill" && (group === "place" || group === "primary") && e.closest(".sb-icon-tile")) return;   // its ink is link, which marks no place there
       if (!group || group === "unused") { n.unknown[p[1]] = 1; return; }
       if (group === "primary" && p[0] === "fill") n.primary++;
       else if (group === "place" || group === "primary") n.place++;
@@ -160,7 +184,7 @@ function sbColourCount(view) {
       var a = e;
       while (a && a !== view.parentElement && clear(getComputedStyle(a).backgroundColor)) a = a.parentElement;
       var bgc = a && a !== view.parentElement ? getComputedStyle(a).backgroundColor : null;
-      var g = bgc ? map[bgc] : "neutral";
+      var g = bgc ? map[bgc] || (stateFill(a, bgc) ? "neutral" : undefined) : "neutral";
       var own = !g && local[bgc] && local[bgc].some(function (sel) { return a.closest(sel); });   // a category, a mark
       if (g !== "neutral" && g !== "primary" && !own && bgc !== placeFill) n.textOnColour++;   // the current place carries its word
     }

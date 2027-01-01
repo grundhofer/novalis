@@ -17,16 +17,16 @@ import { useUi } from "../stores/ui";
  *
  * The 2 px ring inside the edge of an area that takes focus itself is
  * sebaro.css's for the title bar (`sb-window__titlebar`), the sidebar
- * (`sb-window__sidebar`) and the content (`sb-window__content`); the action
- * zone, which stands in novalis's stage (ADR-0060), and the backlinks have
- * it from styles/app.css and styles/backlinks.css.
+ * (`sb-window__sidebar`), the content (`sb-window__content`) and the action
+ * zone in the stage (`sb-window__stage`); the backlinks have it from
+ * styles/backlinks.css.
  */
 const AREAS = [
   "header.sb-window__titlebar",
   "nav.sb-window__sidebar",
   "main.main",
   "section.backlinks",
-  ".nv-stage > .sb-bottom-block",
+  ".sb-window__stage > .sb-bottom-block",
 ];
 
 // A roving widget's other members (`tabindex="-1"`, the document tabs that

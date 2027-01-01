@@ -8,7 +8,7 @@ import type { CommandOrigin } from "./commands";
  *
  * The content keeps 480 px (`.sb-window__body`'s grid). Down to 722 px the
  * sidebar gives way to its smallest width (sebaro.css caps it at
- * `100cqi − 482px`; `sidebarRoom` tells the divider, so it names and moves
+ * `100cqi − 490px`; `sidebarRoom` tells the divider, so it names and moves
  * the width that shows and its own is kept); below, sebaro.css's container
  * query lays it over the content's edge (`position: absolute`,
  * `--sb-layer-overlay`). Which of the two it is, is measured: the width of
@@ -58,7 +58,7 @@ const CONTENT_MIN = 480;
 
 /**
  * The widest the docked sidebar may be now: the body less the content's
- * 480 px and the divider, as sebaro.css's cap and `sb-window.js`'s `roomFor`
+ * 480 px, the stage's 8 px to the window's edge and the divider, as sebaro.css's cap and `sb-window.js`'s `roomFor`
  * reckon it; up to the largest width, so it changes only in windows that
  * are too narrow for that. `null` before the body is measured.
  */
@@ -66,7 +66,10 @@ function room(): number | null {
   const body = document.querySelector<HTMLElement>(".sb-window__body");
   if (!body || body.clientWidth === 0) return null;
   const divider = body.querySelector<HTMLElement>(":scope > .sb-window__divider");
-  return Math.min(SIDEBAR_WIDTH.max, body.clientWidth - CONTENT_MIN - (divider?.offsetWidth ?? 0));
+  const stage = body.querySelector(":scope > .sb-window__stage");
+  const style = stage && getComputedStyle(stage);
+  const edge = style ? (parseFloat(style.marginInlineEnd) || 0) + (parseFloat(style.paddingInlineEnd) || 0) : 0;
+  return Math.min(SIDEBAR_WIDTH.max, body.clientWidth - CONTENT_MIN - edge - (divider?.offsetWidth ?? 0));
 }
 
 /**
