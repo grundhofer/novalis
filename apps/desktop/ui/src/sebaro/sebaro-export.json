@@ -32,9 +32,17 @@
     "editor-shiki",
     "editor-codemirror"
   ],
+  "release": {
+    "tag": "v6.2.0",
+    "asset": "sebaro-desktop.tar.gz",
+    "sha256": "72d8266a6bf39d670ce1fcbec162e6af8af8d0565916ccbb541eab1d406d2e64",
+    "updater": "update-copy.mjs 2.1.0",
+    "from": "https://github.com/grundhofer/sebaro-foundry/releases"
+  },
   "sebaroDesign": {
-    "commit": "37a8583ffa7b0f45a6ab8fb1f7cb212ea0386d6e",
-    "uncommittedChanges": false
+    "commit": "aa240ca98c8cf22d27e58c3eaeb13de3cd268398",
+    "uncommittedChanges": false,
+    "fromCommit": true
   },
   "contracts": {
     "tokens": "2.1",
@@ -750,21 +758,21 @@
   ],
   "cssSizes": {
     "$comment": "bytes per file for a CSS budget: as shipped and minified (comments and white space removed, nothing rewritten; a bundler's minifier gets a little less), each also gzip'ed; written when the copy is written; --verify compares the bytes, not the gzip figures (the machine's)",
-    "gzip": "gzip level 9, mtime 0, zlib 1.2.12",
+    "gzip": "gzip level 9, mtime 0, zlib 1.3.1-e00f703",
     "files": [
       {
         "path": "css/sebaro.css",
         "bytes": 328344,
-        "gzipBytes": 75721,
+        "gzipBytes": 75625,
         "minifiedBytes": 197379,
-        "minifiedGzipBytes": 28048
+        "minifiedGzipBytes": 28051
       },
       {
         "path": "tokens.css",
         "bytes": 47294,
-        "gzipBytes": 7031,
+        "gzipBytes": 7029,
         "minifiedBytes": 40325,
-        "minifiedGzipBytes": 4443
+        "minifiedGzipBytes": 4452
       }
     ]
   },
