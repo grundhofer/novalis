@@ -2,7 +2,7 @@
   "$comment": "the record of this copy, generated — do not edit. Check that the folder is unchanged: node checks/verify-export.mjs --strict. Update it: node checks/update-copy.mjs (README.md, section Keep in sync)",
   "format": "1.0",
   "tool": "export_system.py 1.47.0",
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "system": {
     "slug": "sebaro",
     "name": "sebaro",
@@ -32,17 +32,9 @@
     "editor-shiki",
     "editor-codemirror"
   ],
-  "release": {
-    "tag": "v6.1.0",
-    "asset": "sebaro-desktop.tar.gz",
-    "sha256": "1449d6573742f901929bfa8c261de44b65b6a063b3be6c888dac32680e89b6b0",
-    "updater": "update-copy.mjs 2.1.0",
-    "from": "https://github.com/grundhofer/sebaro-foundry/releases"
-  },
   "sebaroDesign": {
-    "commit": "03c138dc0b9db3784b14a0cc2f4df5d259a4b7d2",
-    "uncommittedChanges": false,
-    "fromCommit": true
+    "commit": "239f95e500e2bda5d9b2802d99081ab087b9a44d",
+    "uncommittedChanges": false
   },
   "contracts": {
     "tokens": "2.1",
@@ -123,9 +115,9 @@
     {
       "path": "css/sebaro.css",
       "source": "systems/sebaro/css/sebaro.css",
-      "sourceSha256": "ca0694a09d72ab2a9a1126552803f0eb68203523efdb565c451f7d3feaa67615",
-      "sha256": "24aa8125d11474050b7b86a0881bbb714c6cf4516a4db567a92188960803a4d0",
-      "bytes": 320615,
+      "sourceSha256": "f573ab5cb54c59d5900f1d9f37280f7334b6c55cb98c3519b98c55aa423463b9",
+      "sha256": "20c74a847efe53e673cfa825b84b406c8f97acb91336d004f0b455009d364c1f",
+      "bytes": 328258,
       "transform": "the rules of the profile's core and of the copy's packs (the parts and stretches that export/profiles.json gives them) of css/sebaro.css, in their order there, without the marks"
     },
     {
@@ -710,9 +702,9 @@
     {
       "path": "CHANGES.md",
       "source": "systems/sebaro/CHANGES.md",
-      "sourceSha256": "6da51abff7947664db1c7a81740192e70e8cf6548719e88bc66ce533c739c369",
-      "sha256": "6da51abff7947664db1c7a81740192e70e8cf6548719e88bc66ce533c739c369",
-      "bytes": 189045
+      "sourceSha256": "71d453d34e35789c618daa0711af08872a8c6ef0217fd81edf6ec5d07baedb77",
+      "sha256": "71d453d34e35789c618daa0711af08872a8c6ef0217fd81edf6ec5d07baedb77",
+      "bytes": 191338
     },
     {
       "path": "LICENSE.md",
@@ -751,28 +743,28 @@
       "path": "README.md",
       "source": null,
       "sourceSha256": null,
-      "sha256": "496d45a728c33fcf9facd946725f726d497b7dbdd3e30176a826e7e12f6f3ded",
-      "bytes": 63887,
+      "sha256": "5fbe5102e9219030fbd472be7617147608a7ce0808aa853650c459e1bc1a7926",
+      "bytes": 63907,
       "transform": "generated"
     }
   ],
   "cssSizes": {
     "$comment": "bytes per file for a CSS budget: as shipped and minified (comments and white space removed, nothing rewritten; a bundler's minifier gets a little less), each also gzip'ed; written when the copy is written; --verify compares the bytes, not the gzip figures (the machine's)",
-    "gzip": "gzip level 9, mtime 0, zlib 1.3.1-e00f703",
+    "gzip": "gzip level 9, mtime 0, zlib 1.2.12",
     "files": [
       {
         "path": "css/sebaro.css",
-        "bytes": 320615,
-        "gzipBytes": 74086,
-        "minifiedBytes": 191983,
-        "minifiedGzipBytes": 27301
+        "bytes": 328258,
+        "gzipBytes": 75683,
+        "minifiedBytes": 197367,
+        "minifiedGzipBytes": 28049
       },
       {
         "path": "tokens.css",
         "bytes": 47294,
-        "gzipBytes": 7029,
+        "gzipBytes": 7031,
         "minifiedBytes": 40325,
-        "minifiedGzipBytes": 4452
+        "minifiedGzipBytes": 4443
       }
     ]
   },

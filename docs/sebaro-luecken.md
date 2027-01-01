@@ -969,3 +969,14 @@ Die Kopie kommt aus sebaros Release `v5.0.0` (vorher `v3.4.0`), Profil und Paket
 | Baumzeile, Datum | `__meta` schrumpft nie, also kürzt ein Datum den Namen | Nach Name sortiert weicht das Datum, sobald der Name sonst gekürzt würde · Als Regel für `data-sb-truncate` aufnehmen |
 
 **Nachtrag 2026-12-23, Release v5.0.1:** nur die Kopie, kein eigener Code geändert. **Gesehen** in der gebauten App (WebKit, macOS), mit der Kopie auf v5.0.0, einem Demo-Vault und eigenem Datenordner: Start, Baum, Notiz im Editor, „Neue Notiz“ mit Anlegen, Einstellungen, leere Boards-Ansicht, je teils dunkel, teils hell; eine `settings.json` mit `tone` wird übernommen, die übrigen Werte bleiben. **Nicht geprüft:** längeres Tippen in der gebauten App (die Fernsteuerung im Hintergrund verliert Zeichen, in v1.5.1 ebenso), ein gefülltes Board, „Rückgängig“ und die Leiste an der Markierung in WebKit.
+
+## Z20 Aus dem Release v6.2.0: das Fenster als Teil von sebaro (2027-01-01)
+
+Die Kopie kommt aus sebaros Release `v6.2.0` (vorher `v5.0.1`), Profil und Pakete wie bisher. Was novalis damit tut, steht in ADR-0061.
+
+| Stelle aus Z19 | Stand |
+|---|---|
+| `.sb-window`, Aktionszone | erledigt: `sb-window__stage` fasst Inhalt und Zone zusammen; `.nv-stage` ist weg |
+| `.sb-window`, Licht | erledigt: Das Licht gehört zur Kachel und geht mit dem Schalter und in einem Fenster hinten aus. In `.nv-stage` blieb der weite Schein stehen, wenn „Licht am Hauptknopf“ aus war |
+| Editor-Theme, Grund | erledigt: In der Kachel hat der Editor keinen eigenen Grund |
+| Leiste an der Markierung · Werkzeuge ohne Icon · Baumzeile, Breite · Baumzeile, Datum | offen, wie in Z19 |

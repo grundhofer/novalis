@@ -93,7 +93,7 @@ A copy holds the core of its profile and the packs named when it was written, no
 | `password` | — | — | `sb-field`, `sb-field__control`, `sb-field__reveal` |
 | `sticky` | — | — | `sb-bottom-block`, `sb-list-header--sticky` |
 | `tree` | — | — | `sb-row__name`, `sb-tree`, `sb-tree__twist` |
-| `window-script` | — | — | `sb-app-frame`, `sb-app-frame__pane`, `sb-app-frame__rail`, `sb-bottom-block`, `sb-command-palette`, `sb-command-palette__empty`, `sb-command-palette__group`, `sb-command-palette__hit`, `sb-command-palette__list`, `sb-command-palette__search`, `sb-command-palette__section`, `sb-doc-bar__count`, `sb-doc-tabs`, `sb-doc-tabs__close`, `sb-doc-tabs__item`, `sb-doc-tabs__item--pinned`, `sb-doc-tabs__none`, `sb-enter`, `sb-field__error`, `sb-field__suffix`, `sb-find-bar`, `sb-keys`, `sb-listbox`, `sb-mark`, `sb-menu`, `sb-primary-action-bar__message`, `sb-reader`, `sb-reader__sheet`, `sb-reader__view`, `sb-row__name`, `sb-search`, `sb-side-nav__scroll`, `sb-toast`, `sb-tooltip`, `sb-tree__twist`, `sb-visually-hidden`, `sb-window`, `sb-window--fill`, `sb-window__body`, `sb-window__content`, `sb-window__divider`, `sb-window__inspector`, `sb-window__sidebar`, `sb-window__titlebar` |
+| `window-script` | — | — | `sb-app-frame`, `sb-app-frame__pane`, `sb-app-frame__rail`, `sb-bottom-block`, `sb-command-palette`, `sb-command-palette__empty`, `sb-command-palette__group`, `sb-command-palette__hit`, `sb-command-palette__list`, `sb-command-palette__search`, `sb-command-palette__section`, `sb-doc-bar__count`, `sb-doc-tabs`, `sb-doc-tabs__close`, `sb-doc-tabs__item`, `sb-doc-tabs__item--pinned`, `sb-doc-tabs__none`, `sb-enter`, `sb-field__error`, `sb-field__suffix`, `sb-find-bar`, `sb-keys`, `sb-listbox`, `sb-mark`, `sb-menu`, `sb-primary-action-bar__message`, `sb-reader`, `sb-reader__sheet`, `sb-reader__view`, `sb-row__name`, `sb-search`, `sb-side-nav__scroll`, `sb-toast`, `sb-tooltip`, `sb-tree__twist`, `sb-visually-hidden`, `sb-window`, `sb-window--fill`, `sb-window__body`, `sb-window__content`, `sb-window__divider`, `sb-window__inspector`, `sb-window__sidebar`, `sb-window__stage`, `sb-window__titlebar` |
 
 **To change the packs**, name every pack the copy should hold (the list replaces the one before; a pack left out is removed with its files):
 
@@ -124,7 +124,7 @@ node <this folder>/checks/update-copy.mjs --packs <pack>,<pack>
 | `editor/` | packs `editor-shiki`, `editor-codemirror`: the code looks as files (section *Editor*) |
 | `CHANGES.md` | what changed for a product, release by release, and what to do after an update (section *Keep in sync*) |
 
-**Sizes, for a page budget**, in bytes as shipped and minified (without comments and white space; a bundler's minifier gets a little less): `tokens.css` 47,294 and 40,325; `css/sebaro.css` of the core alone 292,031 and 175,103, with every pack 357,598 and 217,593; the pack table has what each pack adds. `icons/sprite.svg`, inlined in every page: 63,173. The sizes of this copy's two files, also gzip'ed, are in `sebaro-export.json` under `cssSizes`.
+**Sizes, for a page budget**, in bytes as shipped and minified (without comments and white space; a bundler's minifier gets a little less): `tokens.css` 47,294 and 40,325; `css/sebaro.css` of the core alone 299,674 and 180,487, with every pack 365,241 and 222,977; the pack table has what each pack adds. `icons/sprite.svg`, inlined in every page: 63,173. The sizes of this copy's two files, also gzip'ed, are in `sebaro-export.json` under `cssSizes`.
 
 ## Plain HTML
 

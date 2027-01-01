@@ -435,10 +435,10 @@ export default function App() {
             divider always name it. */}
         <Sidebar />
         <SidebarResize />
-        {/* The stage (ADR-0060): what is shown and the action zone under it,
+        {/* sebaro's stage (spec/02 §4.17, ADR-0060): what is shown and the action zone under it,
             one tile beside the sidebar. A document stands on the tile's
             surface; the boards and the settings are tiles themselves. */}
-        <div className={boardVisible || settingsView ? "nv-stage" : "nv-stage nv-stage--tile"}>
+        <div className={boardVisible || settingsView ? "sb-window__stage" : "sb-window__stage sb-window__stage--document"}>
           {/* The settings view stands in the content area while it shows
               (spec/02 §4.24, ADR-0051 #1): what it covers stays mounted and
               hidden, so it comes back as it was and the focus can return. */}

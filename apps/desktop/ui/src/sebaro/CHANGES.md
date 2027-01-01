@@ -5,6 +5,36 @@ hand for someone who builds a product; the newest release stands first. Every pr
 release publishes it beside the copies, and `checks/update-copy.mjs` prints the sections between the release a copy
 had and the one it fetched. The headings are the release tags.
 
+## v6.2.0
+
+The window gets the new look on the desktop: title bar, sidebar and inspector stand on the window's own ground, and the
+content with its action zone is the one tile between them, with the light of the main action behind it. That is the new
+`sb-window__stage`. A window without it looks as before. No renamed or removed token, class, attribute, key or signature.
+Websites and Android get nothing new.
+
+**What to do in a desktop app, or a web app with a window**
+
+- Put the content and the bottom block into the stage, between the panes (the dividers stay where they are):
+  `div.sb-window__body > nav.sb-window__sidebar + div.sb-window__stage > main.sb-window__content + div.sb-bottom-block`, then
+  the inspector. The bottom block leaves the end of `.sb-window`. An open document takes `sb-window__stage--document`
+  (`surface`); boards, lists of cards, settings and „Über“ are tiles themselves and take the plain stage (`bg`), also in a
+  view without side panes, so the title bar keeps its ground.
+- Code of your own that looks for `.sb-window > .sb-bottom-block` looks for
+  `:is(.sb-window, .sb-window__stage) > .sb-bottom-block`. F6 keeps its order, the zone last: in the page it now stands before
+  the inspector (`lib/areas.ts` of the starter sorts it).
+- Something of your own that has to cover the ground, such as a fade or a pinned head, takes `var(--sb-stage-ground)`. Remove
+  a stage, a light behind the editor or a ground for title bar and sidebar that you built yourself.
+- A window that sets the width of its panes itself counts 8 px more beside the content: the tile's room to the edge.
+- Look at the window at 480, 721, 1003 and 1440 px in light and dark, with the sidebar open, closed and over the content.
+
+**In detail**
+
+- In the stage an editor, its line numbers and `sb-doc-bar` have no ground and no line of their own, so the light shows behind
+  the text; a notice on a document stands on `symbol-fill`; the content fades out over the zone; a divider shows under the
+  pointer and with the keyboard's focus.
+- A window that is not in front has no light (`html[data-sb-window-active="false"]`, set by `sb-window.js` or the app).
+- `sb-window.js`: choosing the pinned tab scrolls the row of tabs back to its start; a row scrolled further stopped short.
+
 ## v6.1.0
 
 On Android a widget keeps the name of what it counts at a larger font, and Back leads from every place of the bar to the first

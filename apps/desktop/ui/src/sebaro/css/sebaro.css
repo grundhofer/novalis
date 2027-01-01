@@ -466,7 +466,7 @@ body.sb-page { container: sb-page sb-content / inline-size; }
    scrolls only to the window's edge leaves the field under the block. sb-sticky.js measures the block, the content's
    fade above it comes on top; without the script the room is that of a bar with one line. A view that scrolls in its own box sets this on that box. */
 html { scroll-padding-block-end: var(--sb-bottom-block-size, auto); }   /* without :has the measured room of sb-sticky.js alone */
-html:has(.sb-bottom-block:not(.sb-window > .sb-bottom-block)) {
+html:has(.sb-bottom-block:not(.sb-window > .sb-bottom-block, .sb-window__stage > .sb-bottom-block)) {
   scroll-padding-block-end: calc(var(--sb-x-sebaro-fade-height) + var(--sb-bottom-block-size, calc(var(--sb-x-sebaro-primary-action-height) + var(--sb-space-3) + min(var(--sb-space-4), 16px) + env(safe-area-inset-bottom))));
 }
 /* the outer edge of what floats and of every tile: 16 px at every text size, so the room at large text is the words' */
@@ -3032,6 +3032,84 @@ div.sb-side-nav__head { display: flex; align-items: center; gap: var(--sb-space-
 @container sb-window (max-width: 721.98px) {
   .sb-window__sidebar + .sb-window__divider { display: none; }
 }
+/* ---------------------------------------------------------------- the stage: content and action zone in one tile
+   div.sb-window__body > nav.sb-window__sidebar + div.sb-window__stage > .sb-window__content + div.sb-bottom-block
+   The sidebar runs the window's full height on the window's own ground, the title bar stands on the same ground, and
+   the content with its zone is the tile beside them. --document gives the tile `surface` (an open document); without
+   it the stage stands on `bg`, for content that is tiles itself (boards, settings, lists of cards). The wide light of
+   the main action lies on the stage's ground behind the content, as in an sb-view, and the content fades out over the
+   zone. --sb-stage-ground names the ground for what has to cover it (a pinned tab, a bar that sticks). */
+.sb-window__stage {
+  --sb-stage-ground: var(--sb-color-bg); --sb-stage-light: none;
+  --sb-stage-light-x: calc(100% - 116px - var(--sb-space-2));   /* the middle of the 200 px action at the end */
+  grid-column: 2; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-inline-size: 0; min-block-size: 0;
+  /* the tile's room to the window's edge; without a tile it is padding, so the light has no edge there and nothing
+     moves between the two forms */
+  padding-inline-end: var(--sb-space-2);
+  border-start-start-radius: var(--sb-radius-container); border-start-end-radius: var(--sb-radius-container);
+  overflow: hidden; background: var(--sb-stage-light) no-repeat var(--sb-stage-ground);
+}
+.sb-window__stage--document {
+  --sb-stage-ground: var(--sb-color-surface); --sb-stage-light-x: calc(100% - 116px);
+  margin-inline-end: var(--sb-space-2); padding-inline-end: 0;
+}
+.sb-window__body:has(> .sb-window__divider) > .sb-window__stage { grid-column: 3; }
+/* the content in the stage keeps its 480 px too: the 8 px to the edge come on top (482 and 484 of the panes above) */
+.sb-window__body:has(> .sb-window__stage) { grid-template-columns: auto minmax(min(488px, 100%), 1fr) auto; }
+.sb-window__body:has(> .sb-window__stage):has(> .sb-window__divider) { grid-template-columns: auto auto minmax(min(488px, 100%), 1fr) auto auto; }
+.sb-window__body:has(> .sb-window__stage) > .sb-window__sidebar { max-inline-size: max(var(--sb-x-sebaro-pane-sidebar-min), calc(100cqi - 490px)); }
+@container sb-window (min-width: 1004px) {
+  .sb-window__body:has(> .sb-window__stage) > .sb-window__sidebar { max-inline-size: max(var(--sb-x-sebaro-pane-sidebar-min), calc(100cqi - 492px - var(--sb-x-sebaro-pane-inspector-min))); }
+  .sb-window__body:has(> .sb-window__stage) > .sb-window__inspector { max-inline-size: max(var(--sb-x-sebaro-pane-inspector-min), calc(100cqi - 492px - var(--sb-x-sebaro-pane-sidebar-min))); }
+}
+/* :where, so the switches below put the light out again */
+.sb-window__stage:where(:has(> .sb-bottom-block:not([hidden]) .sb-primary-action:not([data-sb-light="off"], [data-sb-waiting], :disabled, [aria-disabled="true"]))) {
+  --sb-light-reach: var(--sb-x-sebaro-light-ready-reach); --sb-light-colour: var(--sb-color-light-ready-reach);
+  --sb-stage-light: radial-gradient(circle calc(var(--sb-light-reach) + var(--sb-x-sebaro-primary-action-height)) at var(--sb-stage-light-x) calc(100% - var(--sb-space-2) - var(--sb-x-sebaro-primary-action-height) / 2), var(--sb-light-colour), transparent);
+}
+.sb-window__stage:has(.sb-primary-action[data-sb-light="calm"]) { --sb-light-reach: var(--sb-x-sebaro-light-calm-reach); --sb-light-colour: var(--sb-color-light-calm-reach); }
+.sb-window__stage:has(.sb-primary-action:is([data-sb-light="done"], [data-sb-state="done"])) { --sb-light-reach: var(--sb-x-sebaro-light-done-reach); --sb-light-colour: var(--sb-color-light-done-reach); }
+/* no light with the person's choice, and none in a window that is not in front (DSK-12) */
+:root:is([data-sb-light="off"], [data-sb-window-active="false"]) .sb-window__stage { --sb-stage-light: none; }
+:root[data-sb-window-active="false"] .sb-window__stage .sb-primary-action { box-shadow: none; }
+/* the content lies over the light and is a stacking context of its own, so no layer inside it (an editor's panels and
+   tooltips) rises above a pane that lies over the content's edge */
+.sb-window__stage > .sb-window__content { position: relative; z-index: 1; isolation: isolate; grid-area: 1 / 1; }
+.sb-window__stage > .sb-window__content { border-start-start-radius: inherit; border-start-end-radius: inherit; }   /* a focus ring inside its edge follows the tile */
+.sb-window__stage:has(> .sb-bottom-block:not([hidden])) > .sb-window__content {
+  -webkit-mask-image: linear-gradient(to top, transparent, var(--sb-color-text) var(--sb-x-sebaro-fade-height));
+  mask-image: linear-gradient(to top, transparent, var(--sb-color-text) var(--sb-x-sebaro-fade-height));
+}
+.sb-window__stage > .sb-bottom-block { position: static; grid-row: 2; }
+.sb-window__stage > .sb-bottom-block::before { content: none; }
+.sb-window__stage > .sb-bottom-block > .sb-toast { margin: var(--sb-space-2) var(--sb-space-4) 0; }
+.sb-window__stage > .sb-bottom-block:focus-visible { outline: var(--sb-focus-ring); outline-offset: calc(-1 * var(--sb-focus-width)); }
+/* one ground around the stage: title bar, sidebar and inspector without a second grey, the divider only under the
+   pointer and with the keyboard's focus */
+.sb-window:has(> .sb-window__body > .sb-window__stage) > .sb-window__titlebar,
+.sb-window__body:has(> .sb-window__stage) > :is(.sb-window__sidebar, .sb-window__inspector) { background: var(--sb-color-bg); }
+.sb-window__body:has(> .sb-window__stage) > .sb-window__divider { background: none; }
+.sb-window__body:has(> .sb-window__stage) > .sb-window__divider:is(:hover, :active) { background: var(--sb-color-border-strong); }
+/* what would stand on a ground or a line of its own stands on the stage's */
+.sb-window__stage .sb-doc-bar { border: 0; background: none; }
+.sb-window__stage .cm-editor, .sb-window__stage .cm-editor .cm-gutters { background: none; }
+.sb-window__stage > .sb-window__content > .sb-doc-tabs, .sb-window__stage .sb-doc-tabs__item--pinned { background: var(--sb-stage-ground); }
+.sb-window__stage > .sb-window__content > .sb-doc-tabs { padding-block-start: var(--sb-space-2); }   /* clear of the tile's round corner */
+.sb-window__stage--document .sb-callout { background: var(--sb-color-symbol-fill); border-radius: var(--sb-radius-control); }
+@container sb-window (max-width: 1003.98px) {
+  .sb-window__body:has(> .sb-window__stage) > .sb-window__inspector { box-shadow: var(--sb-elevation-overlay-shadow); max-inline-size: calc(100% - var(--sb-space-12)); }
+}
+@container sb-window (max-width: 721.98px) {
+  .sb-window__stage { --sb-stage-light-x: calc(100% - 116px); margin-inline-end: 0; padding-inline-end: 0; }
+  .sb-window__body:has(> .sb-window__stage) > .sb-window__sidebar { box-shadow: var(--sb-elevation-overlay-shadow); }
+  .sb-window__body:has(> .sb-window__stage) > .sb-window__sidebar { max-inline-size: calc(100% - var(--sb-space-12)); }
+  .sb-window__stage > .sb-window__content--flush { padding: 0; }
+  .sb-window__stage > .sb-window__content > .sb-doc-tabs { scroll-padding-inline-start: var(--sb-space-2); }
+  .sb-window__stage > .sb-window__content > .sb-doc-tabs > .sb-doc-tabs__item:first-child { margin-inline-start: var(--sb-space-2); }   /* clear of the tile's round corner */
+}
+@container sb-window (max-width: 479.98px) or (max-width: 29.99em) {
+  .sb-window__stage { --sb-stage-light-x: 50%; }   /* the action takes the full width */
+}
 /* while a pane is dragged (sb-window.js sets html[data-sb-dragging]): the pointer keeps its shape, no text selection */
 :root[data-sb-dragging], :root[data-sb-dragging] * { -webkit-user-select: none; user-select: none; }
 :root[data-sb-dragging="resize"], :root[data-sb-dragging="resize"] * { cursor: col-resize; }
@@ -3497,6 +3575,7 @@ div.sb-side-nav__head { display: flex; align-items: center; gap: var(--sb-space-
   .sb-board__column[data-sb-state="drop-into"] { outline-color: Highlight; }
   .sb-board .sb-card--item:is([data-sb-state="drop-before"], [data-sb-state="drop-after"])::after { border-color: Highlight; }
   .sb-window__divider { background: CanvasText; }
+  .sb-window__body:has(> .sb-window__stage) > .sb-window__divider { background: CanvasText; }
 }
 /* print (D91 W8a): paper is always light; since TOKEN-CONTRACT 1.9 tokens.css ends with a generated print block of the light
    values (sb-print.js no longer sets the theme since 2026-10-25, OR-11; it opens closed <details>). Navigation, the language switch, the docs nav,

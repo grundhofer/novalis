@@ -14,7 +14,7 @@
   "tiles": {
     "file": "product/tiles.json",
     "system": "sebaro",
-    "sha256": "323a08740dfa534b85216af1350bbe181aecfa64f298a71428bbee35f41a625f"
+    "sha256": "b5e16fb63ad3dff7b086d593af2f787a6d1897b3524fa802111ce209e5f71247"
   },
   "files": {
     "NOTICE.md": "d39f7b06ef2ed04ae237f304b46a532e4e1fc9de34da6bd27391f34ec8986952",
